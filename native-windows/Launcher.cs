@@ -176,7 +176,7 @@ namespace Aragonite {
             Set("GameVersion", version == "À confirmer" ? "Minecraft" : "Minecraft " + version); Set("LoaderLabel", loader + (String.IsNullOrWhiteSpace(config.minecraft.loaderVersion) ? " · À configurer" : " " + config.minecraft.loaderVersion));
             Set("Address", address); Set("ConfigServer", address); Set("ConfigLoader", loader); Set("ConfigVersion", version);
             bool testPack = String.IsNullOrWhiteSpace(config.manifestUrl);
-            Set("ModpackTitle", testPack ? "Profil de test" : "Prêt à vérifier");
+            Set("ModpackTitle", testPack ? "À configurer" : "Prêt à vérifier");
             if (testPack) Set("ModpackDetail", "");
             Set("ProgressDetail", NativeMinecraft.IsPrepared(gameDir,config) ? "Prêt à vérifier le jeu" : "Prêt pour la première installation");
             Set("Notice", "");
@@ -184,7 +184,7 @@ namespace Aragonite {
             if (!String.IsNullOrWhiteSpace(config.githubRepository) || !String.IsNullOrWhiteSpace(config.updateUrl)) Set("UpdateDetail", "Canal GitHub configuré.");
             Find<Slider>("RamSlider").Maximum = maxRam; Find<Slider>("RamSlider").Value = settings.ramMb; Set("RamMax", FormatRam(maxRam)); Set("RamText", FormatRam(settings.ramMb));
             Find<CheckBox>("HideOnLaunch").IsChecked = settings.closeOnLaunch; Set("JavaPath", String.IsNullOrWhiteSpace(settings.javaPath) ? "Sélection automatique" : settings.javaPath);
-            Find<Button>("HomeNav").Click += delegate { Navigate("Accueil"); }; Find<Button>("SidebarProfileBtn").Click += delegate { Navigate("Profil"); }; Find<Button>("SettingsNav").Click += delegate { Navigate("Paramètres"); }; Find<Button>("LogsNav").Click += delegate { Navigate("Journal"); };
+            Find<Button>("HomeNav").Click += delegate { Navigate("Accueil"); }; Find<Button>("SettingsNav").Click += delegate { Navigate("Paramètres"); }; Find<Button>("LogsNav").Click += delegate { Navigate("Journal"); };
             Find<Button>("MinBtn").Click += delegate { Window.WindowState = WindowState.Minimized; };
             Find<Button>("MaxBtn").Click += delegate { Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
             Find<Button>("CloseBtn").Click += delegate { Window.Close(); };
@@ -271,12 +271,11 @@ namespace Aragonite {
             bool slim=draftSkin!=null&&draftSkin.PixelHeight==64&&Find<CheckBox>("SkinSlim").IsChecked==true;
             profileSkin.Show(draftSkin,slim);
             Find<CheckBox>("SkinSlim").IsChecked=slim;
-            Set("SkinStatus",draftSkin!=null?"Aperçu local du skin importé — aucun envoi vers un compte Minecraft officiel.":"Skin de démonstration. Importe un PNG pour le prévisualiser localement.");
+            Set("SkinStatus",draftSkin!=null?"Skin importé.":"Choisis un fichier PNG pour afficher ton skin.");
             RefreshProfileButtons();
         }
         void ShowProfile() {
             Set("ProfileName",currentSession.Name);
-            Set("SidebarProfileName",currentSession.Name);
             Set("SkinHomeName",currentSession.Name);
             if(Find<TextBox>("OfflineName").Text!=currentSession.Name)Find<TextBox>("OfflineName").Text=currentSession.Name;
             ShowSkin();
@@ -290,7 +289,7 @@ namespace Aragonite {
                 bool slim=image.PixelHeight==64&&Find<CheckBox>("SkinSlim").IsChecked==true;
                 Find<CheckBox>("SkinSlim").IsChecked=slim;
                 profileSkin.Show(image,slim);
-                Set("SkinStatus",System.IO.Path.GetFileName(dialog.FileName)+" · aperçu local (aucun envoi vers Minecraft).");
+                Set("SkinStatus","Fichier importé : "+System.IO.Path.GetFileName(dialog.FileName)+".");
                 RefreshProfileButtons();
             }catch(Exception ex){Set("SkinStatus",ex.Message);}
         }

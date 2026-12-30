@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bridge = window.aragonite;
-  let state = null, account = null, logLines = [], toastTimer, activeView = 'home';
+  let state = null, logLines = [], toastTimer, activeView = 'home';
   const labels = { home: 'Accueil', settings: 'Paramètres', logs: 'Journal' };
   const phaseLabels = { idle: 'État du jeu', java: 'Java', game: 'Minecraft', loader: 'Modloader', mods: 'Modpack', launch: 'Démarrage', running: 'En jeu', error: 'Une erreur est survenue' };
   const overlayPhaseTitles = { java: 'Préparation de Java', game: 'Préparation de Minecraft', loader: 'Installation du modloader', mods: 'Synchronisation du modpack' };
@@ -19,12 +19,10 @@
   function invoke(fn) { return Promise.resolve().then(fn).catch(error => toast(error.message || error)); }
   function show(view) { activeView = view; document.querySelectorAll('.view').forEach(section => section.classList.toggle('active', section.id === view)); document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.view === view)); setText('page-title', labels[view]); }
   function gameBusy() { return state && !['idle','error'].includes(state.game.phase); }
-  function renderAccount() {
-    setText('account-name', account?.name || 'Joueur'); setText('account-status', 'Mode hors-ligne'); setText('avatar', account?.name?.slice(0, 1).toUpperCase() || 'J');
+  function renderControls() {
     $('play-button').disabled = !state || gameBusy();
     $('sync-mods').disabled = !state?.config.manifestConfigured || gameBusy();
   }
-  function setOfflineAccount(name) { account = { name: name || 'Joueur', offline: true }; renderAccount(); }
   function renderConfig() {
     const config = state.config; const brand = config.brand || {}; const mc = config.minecraft || {}; const server = config.server || {};
     if (/^#[0-9a-f]{6}$/i.test(brand.accent || '')) document.documentElement.style.setProperty('--accent', brand.accent);
@@ -35,11 +33,11 @@
     const loader = mc.loader ? mc.loader[0].toUpperCase() + mc.loader.slice(1) : 'Vanilla';
     setText('loader-name', mc.version ? `${loader}${mc.loaderVersion ? ` ${mc.loaderVersion}` : ''}` : 'Version à configurer');
     setText('config-address', address); setText('config-version', mc.version || 'Non renseignée'); setText('config-loader', `${loader}${mc.loaderVersion ? ' ' + mc.loaderVersion : ''}`); setText('config-updates', config.updateConfigured ? 'Activées' : 'À configurer');
-    setText('modpack-title', config.manifestConfigured ? 'Synchronisation auto' : mc.version && mc.loader === 'vanilla' ? 'Vanilla' : 'À configurer'); setText('modpack-status', config.manifestConfigured ? 'Prêt à vérifier' : 'En attente');
+    setText('modpack-title', config.manifestConfigured ? 'Synchronisation auto' : mc.version && mc.loader === 'vanilla' ? 'Vanilla' : 'À configurer'); setText('modpack-status', config.manifestConfigured ? 'Prêt à vérifier' : '');
     setText('launcher-version', 'v' + state.version); setText('update-title', 'Version ' + state.version);
-    setText('notice', state.preview ? 'Mode aperçu : navigation, paramètres et statut du serveur.' : state.issues.length ? `Configuration requise : ${state.issues.join(', ')}.` : 'Mode hors-ligne : aucun compte Microsoft requis. Les mods sont vérifiés avant le lancement.');
+    setText('notice', state.preview ? 'Aperçu de l’interface.' : state.issues.length ? `Configuration nécessaire : ${state.issues.join(', ')}.` : 'Les fichiers du modpack seront vérifiés avant le lancement.');
     $('check-updates').disabled = !config.updateConfigured;
-    renderAccount();
+    renderControls();
   }
   function renderSettings() {
     const settings = state.settings; $('ram').max = state.maxRamMb; $('ram').value = settings.ramMb; $('close-on-launch').checked = settings.closeOnLaunch; $('offline-name').value = settings.offlineUsername || '';
@@ -105,8 +103,8 @@
     const numeric = Number.isFinite(progress.percent); setText('progress-value', numeric ? `${Math.max(0, Math.min(100, Math.round(progress.percent)))} %` : '—');
     $('progress-bar').style.width = numeric ? `${Math.max(0, Math.min(100, progress.percent))}%` : active ? '28%' : '0'; $('progress-bar').parentElement.classList.toggle('indeterminate', active && !numeric);
     if (progress.phase === 'mods') { setText('modpack-status', progress.percent === 100 ? 'Vérifié' : 'Synchronisation'); }
-    if (progress.phase === 'error') setText('notice', progress.detail); else if (!state.issues.length && progress.phase === 'idle') setText('notice', 'Mode hors-ligne : aucun compte Microsoft requis. Les mods sont vérifiés avant le lancement.');
-    $('save-settings').disabled = gameBusy(); $('choose-java').disabled = gameBusy() || Boolean(state.preview); $('open-folder').disabled = Boolean(state.preview); $('reset-java').disabled = gameBusy(); renderAccount();
+    if (progress.phase === 'error') setText('notice', progress.detail); else if (!state.issues.length && progress.phase === 'idle') setText('notice', 'Les fichiers du modpack seront vérifiés avant le lancement.');
+    $('save-settings').disabled = gameBusy(); $('choose-java').disabled = gameBusy() || Boolean(state.preview); $('open-folder').disabled = Boolean(state.preview); $('reset-java').disabled = gameBusy(); renderControls();
     updateLaunchOverlay(progress);
   }
   function renderUpdate(info) { state.updater = info; setText('update-detail', info.detail); $('check-updates').disabled = !state.config.updateConfigured || ['checking','downloading'].includes(info.state); $('install-update').classList.toggle('hidden', info.state !== 'downloaded'); }
@@ -133,9 +131,9 @@
   $('launch-return').addEventListener('click', () => hideLaunchOverlay());
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlayMode !== 'hidden') hideLaunchOverlay(); });
   $('sync-mods').addEventListener('click', () => invoke(async () => { const result = await bridge.syncMods(); setText('modpack-status', 'À jour'); setText('modpack-detail', `${result.total} fichiers vérifiés, ${result.downloaded} téléchargés.`); toast('Modpack Aragonite à jour.'); }));
-  $('save-settings').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value }); setOfflineAccount(state.settings.offlineUsername); renderSettings(); toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.'); }));
+  $('save-settings').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value }); renderSettings(); toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.'); }));
   $('choose-java').addEventListener('click', () => invoke(async () => { state.settings = await bridge.chooseJava(); renderSettings(); }));
-  $('reset-java').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value, resetJava: true }); setOfflineAccount(state.settings.offlineUsername); renderSettings(); toast('Java automatique activé.'); }));
+  $('reset-java').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value, resetJava: true }); renderSettings(); toast('Java automatique activé.'); }));
   $('open-folder').addEventListener('click', () => invoke(() => bridge.openFolder()));
   $('check-updates').addEventListener('click', () => invoke(async () => renderUpdate(await bridge.checkUpdates())));
   $('install-update').addEventListener('click', () => invoke(() => bridge.installUpdate()));
@@ -206,16 +204,14 @@
     }
   }
   async function init() {
-    initAmbient();
     if (!bridge) {
       // Static preview only: no game actions or fabricated live statistics.
       state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, maxRamMb:8192, version:'0.6.0', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge','manifeste des mods'] };
-      account = { name: state.settings.offlineUsername, offline: true };
       renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); for (const id of ['refresh','save-settings','choose-java','reset-java','open-folder','copy-log']) $(id).disabled = true; return;
     }
     bridge.onProgress(info => { if (state) renderProgress(info); });
     bridge.onLog(updateLogs); bridge.onUpdate(info => { if (state) renderUpdate(info); });
-    state = await bridge.state(); account = state.account; logLines = state.logs || []; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
+    state = await bridge.state(); logLines = state.logs || []; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
     if (!state.preview && state.game && ['java','game','loader','mods','launch'].includes(state.game.phase)) { openLaunchOverlay(); updateLaunchOverlay(state.game); }
     await refreshServer(); setInterval(() => invoke(refreshServer), 30000);
   }

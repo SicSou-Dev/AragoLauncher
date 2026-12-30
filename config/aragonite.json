@@ -1,9 +1,9 @@
 {
   "brand": {
     "name": "Aragonite",
-    "accent": "#bba8ff",
-    "accentStrong": "#7755e8",
-    "tagline": "Ton aventure commence ici."
+    "accent": "#8ab4f8",
+    "accentStrong": "#5f82c1",
+    "tagline": "Minecraft Java Edition · NeoForge."
   },
   "server": {
     "host": "play.aragonite.fr",

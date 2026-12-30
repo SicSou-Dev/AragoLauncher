@@ -23,19 +23,69 @@
     "electron-updater": "^6.6.2"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
+    "electron": "^39.8.10",
     "electron-builder": "^26.0.12"
   },
   "build": {
     "appId": "net.aragonite.launcher",
     "productName": "Aragonite Launcher",
     "artifactName": "Aragonite-Launcher-${version}-${os}-${arch}.${ext}",
-    "directories": { "output": "dist" },
-    "files": ["src/**/*", "config/**/*", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64", "arm64"] }] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
-    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }, { "target": "zip", "arch": ["x64", "arm64"] }], "category": "public.app-category.games" },
-    "linux": { "target": [{ "target": "AppImage", "arch": ["x64", "arm64"] }], "category": "Game" }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "config/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.games"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "Game"
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
   }
 }
-

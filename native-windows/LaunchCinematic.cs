@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,9 +12,10 @@ namespace Aragonite {
     // or artificial loading delay. It follows the real preparation progress.
     internal sealed class LaunchCinematic {
         readonly Grid overlay, backdrop, reveal, progressPane, orbitLayer;
+        readonly Border progressCard;
         readonly Image scene;
         readonly ScaleTransform sceneScale;
-        readonly TranslateTransform sceneShift, revealShift, beamShift, titleShift;
+        readonly TranslateTransform sceneShift, revealShift, beamShift, titleShift, progressCardShift;
         readonly ScaleTransform logoScale;
         readonly RotateTransform haloRotation, orbitRingRotation, orbitDotRotationA, orbitDotRotationB;
         readonly Rectangle beam;
@@ -23,16 +23,15 @@ namespace Aragonite {
         readonly Border logoHalo, progressTrack, progressFill, sweep;
         readonly TextBlock overline, phase, detail, progressValue, gameTag;
         readonly Button returnButton;
-        readonly CrystalParticles particles;
         readonly DispatcherTimer timer;
         readonly Stopwatch clock = new Stopwatch();
         static readonly string[] LoadingHints = new[] {
-            "Minecraft démarre — préparation des ressources et des mods…",
-            "Chargement des modules NeoForge et des ressources du jeu…",
-            "La fenêtre de Minecraft va bientôt s’ouvrir…"
+            "Vérification des fichiers du jeu…",
+            "Préparation de Minecraft et des mods…",
+            "Minecraft va démarrer."
         };
-        bool preview, determinate, finished, shown, loading;
-        double progress, loadingStartedAt;
+        bool preview, renderOnly, determinate, finished, shown, loading;
+        double progress, displayedProgress, loadingStartedAt, lastDrawTime;
         int loadingHint = -1;
 
         static SolidColorBrush Color(string value) { var b=new SolidColorBrush((Color)ColorConverter.ConvertFromString(value)); b.Freeze(); return b; }
@@ -46,7 +45,7 @@ namespace Aragonite {
             return new System.Windows.Shapes.Path { Data=Geometry.Parse(data),Fill=Color(color),Stretch=Stretch.None };
         }
         internal LaunchCinematic(Grid parent,ImageSource artwork) {
-            overlay=new Grid { Background=Color("#090B14"),ClipToBounds=true,Visibility=Visibility.Collapsed };
+            overlay=new Grid { Background=Color("#1E1E1E"),ClipToBounds=true,Visibility=Visibility.Collapsed };
             Grid.SetRow(overlay,1); Panel.SetZIndex(overlay,100);
             parent.Children.Add(overlay);
 
@@ -78,13 +77,10 @@ namespace Aragonite {
                     new GradientStop((Color)ColorConverter.ConvertFromString("#008B69FF"),1)
                 },new Point(0,.5),new Point(1,.5)) };
             backdrop.Children.Add(beam);
-            particles=new CrystalParticles { IsHitTestVisible=false };
-            overlay.Children.Add(particles);
-
-            var content=new Grid { Margin=new Thickness(46,27,46,29) };
+            backdrop.Visibility=Visibility.Collapsed;
+            var content=new Grid { Margin=new Thickness(24) };
             content.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height=new GridLength(1,GridUnitType.Star) });
-            content.RowDefinitions.Add(new RowDefinition { Height=GridLength.Auto });
             overlay.Children.Add(content);
 
             var header=new Grid();
@@ -92,19 +88,21 @@ namespace Aragonite {
             header.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             Grid.SetRow(header,0); content.Children.Add(header);
             var status=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
-            status.Children.Add(new Border{Width=8,Height=8,CornerRadius=new CornerRadius(4),Background=Color("#B4A0FF"),Margin=new Thickness(0,0,9,0)});
-            overline=Text("ARAGONITE  /  LANCEMENT",12,"#D4C9FF",FontWeights.SemiBold);
+            status.Children.Add(new Border{Width=8,Height=8,CornerRadius=new CornerRadius(4),Background=Color("#8AB4F8"),Margin=new Thickness(0,0,9,0)});
+            overline=Text("Aragonite Launcher",12,"#C5C5C5",FontWeights.Normal);
             status.Children.Add(overline); header.Children.Add(status);
-            returnButton=new Button { Content="Retour au launcher",Padding=new Thickness(16,11,16,11),VerticalAlignment=VerticalAlignment.Top,Background=Color("#C51A2032"),BorderBrush=Color("#62617C"),Foreground=Color("#F2F1F8"),FontSize=13 };
+            returnButton=new Button { Content="Retour au launcher",Padding=new Thickness(12,7,12,7),VerticalAlignment=VerticalAlignment.Top,Background=Color("#2D2D30"),BorderBrush=Color("#555555"),Foreground=Color("#E8EAED"),FontSize=13 };
             returnButton.Click+=delegate { Dismiss(); };
             Grid.SetColumn(returnButton,1);header.Children.Add(returnButton);
 
-            reveal=new Grid { VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(28,0,0,32),MaxWidth=695 };
+            var launchBody=new StackPanel { MaxWidth=760,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center };
+            Grid.SetRow(launchBody,1);content.Children.Add(launchBody);
+            reveal=new Grid { VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(10,0,10,14),MaxWidth=695 };
             revealShift=new TranslateTransform(); reveal.RenderTransform=revealShift;
-            Grid.SetRow(reveal,1);content.Children.Add(reveal);
+            launchBody.Children.Add(reveal);
             var hero=new StackPanel { HorizontalAlignment=HorizontalAlignment.Left };
             reveal.Children.Add(hero);
-            var logoBox=new Grid { Width=152,Height=152,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(-22,-22,0,1) };
+            var logoBox=new Grid { Width=152,Height=152,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(-22,-22,0,1),Visibility=Visibility.Collapsed };
             logoHalo=new Border{Width=105,Height=105,CornerRadius=new CornerRadius(53),Background=Color("#1F9B6AFF"),BorderBrush=Color("#69A58BEE"),BorderThickness=new Thickness(1),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
             logoBox.Children.Add(logoHalo);
             haloRotation=new RotateTransform();
@@ -126,31 +124,33 @@ namespace Aragonite {
             crystal.Children.Add(Shape("M35.5,44 L69,20 69,60 35.5,80 Z","#4930A6"));
             crystal.Children.Add(Shape("M35.5,12 L58,66 45,66 35.5,42 26,66 13,66 Z","#1D1739"));
             logoBox.Children.Add(crystal); hero.Children.Add(logoBox);
-            var eyebrow=Text("L’AVENTURE COMMENCE",14,"#D3C4FF",FontWeights.SemiBold); eyebrow.Margin=new Thickness(0,0,0,11); hero.Children.Add(eyebrow);
-            title=Text("ARAGONITE",68,"#F5F1FF",FontWeights.Bold);title.Margin=new Thickness(-3,0,0,0);titleShift=new TranslateTransform();title.RenderTransform=titleShift;hero.Children.Add(title);
-            var rule=new Border{Width=98,Height=3,CornerRadius=new CornerRadius(2),HorizontalAlignment=HorizontalAlignment.Left,Background=Gradient("#A98DFF","#5850DE",new Point(0,0),new Point(1,0)),Margin=new Thickness(1,16,0,17)};
+            var eyebrow=Text("État du jeu",14,"#A0A0A0",FontWeights.Normal); eyebrow.Margin=new Thickness(0,0,0,6); hero.Children.Add(eyebrow);
+            title=Text("Minecraft",32,"#F3F3F3",FontWeights.SemiBold);title.Margin=new Thickness(0,0,0,0);titleShift=new TranslateTransform();title.RenderTransform=titleShift;hero.Children.Add(title);
+            var rule=new Border{Width=98,Height=1,CornerRadius=new CornerRadius(0),HorizontalAlignment=HorizontalAlignment.Left,Background=Color("#555555"),Margin=new Thickness(0,12,0,12)};
             hero.Children.Add(rule);
-            gameTag=Text("Minecraft Java Edition  ·  NeoForge",17,"#DAD5EF",FontWeights.SemiBold);hero.Children.Add(gameTag);
+            gameTag=Text("Minecraft Java Edition  ·  NeoForge",14,"#C5C5C5",FontWeights.Normal);hero.Children.Add(gameTag);
 
-            var pane=new Border { Background=Color("#EC111523"),CornerRadius=new CornerRadius(16),BorderBrush=Color("#5D526F"),BorderThickness=new Thickness(1),Padding=new Thickness(23,18,23,19) };
-            Grid.SetRow(pane,2);content.Children.Add(pane);
-            progressPane=new Grid();pane.Child=progressPane;
+            progressCard=new Border { Width=680,Background=Color("#252526"),CornerRadius=new CornerRadius(8),BorderBrush=Color("#3C3C3C"),BorderThickness=new Thickness(1),Padding=new Thickness(18) };
+            progressCardShift=new TranslateTransform();
+            progressCard.RenderTransform=progressCardShift;
+            launchBody.Children.Add(progressCard);
+            progressPane=new Grid();progressCard.Child=progressPane;
             progressPane.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
             progressPane.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
             progressPane.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
             var top=new Grid();
             top.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
             top.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
-            phase=Text("Préparation du jeu",21,"#F7F5FF",FontWeights.SemiBold);
-            top.Children.Add(phase);progressValue=Text("—",20,"#C5B2FF",FontWeights.SemiBold); progressValue.Margin=new Thickness(16,0,0,0);
+            phase=Text("Préparation du jeu",16,"#F3F3F3",FontWeights.SemiBold);
+            top.Children.Add(phase);progressValue=Text("—",14,"#E8EAED",FontWeights.Normal); progressValue.Margin=new Thickness(16,0,0,0);
             Grid.SetColumn(progressValue,1);top.Children.Add(progressValue);progressPane.Children.Add(top);
-            progressTrack=new Border{Height=7,CornerRadius=new CornerRadius(4),Background=Color("#39384F"),ClipToBounds=true,Margin=new Thickness(0,13,0,11)};
+            progressTrack=new Border{Height=5,CornerRadius=new CornerRadius(3),Background=Color("#444444"),ClipToBounds=true,Margin=new Thickness(0,12,0,10)};
             var trackGrid=new Grid{ClipToBounds=true};progressTrack.Child=trackGrid;
-            progressFill=new Border{HorizontalAlignment=HorizontalAlignment.Left,Width=0,CornerRadius=new CornerRadius(4),Background=Gradient("#7555F0","#D1B3FF",new Point(0,0),new Point(1,0))};
-            sweep=new Border{Width=150,HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new CornerRadius(4),Background=Gradient("#009C84F8","#A6D9C6FF",new Point(0,.5),new Point(1,.5)),RenderTransform=new TranslateTransform(-150,0)};
+            progressFill=new Border{HorizontalAlignment=HorizontalAlignment.Left,Width=0,CornerRadius=new CornerRadius(3),Background=Color("#5F82C1")};
+            sweep=new Border{Width=150,HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new CornerRadius(3),Background=Color("#8AB4F8"),RenderTransform=new TranslateTransform(-150,0)};
             trackGrid.Children.Add(progressFill);trackGrid.Children.Add(sweep);
             Grid.SetRow(progressTrack,1);progressPane.Children.Add(progressTrack);
-            detail=Text("Initialisation de la session Aragonite…",14,"#BFC0D6");detail.MaxHeight=76;Grid.SetRow(detail,2);progressPane.Children.Add(detail);
+            detail=Text("Préparation de Minecraft…",13,"#C5C5C5");detail.MaxHeight=76;Grid.SetRow(detail,2);progressPane.Children.Add(detail);
             timer=new DispatcherTimer(DispatcherPriority.Render) { Interval=TimeSpan.FromMilliseconds(33) };
             timer.Tick+=delegate { Draw(clock.Elapsed.TotalSeconds); };
             parent.Unloaded+=delegate { timer.Stop(); };
@@ -158,16 +158,16 @@ namespace Aragonite {
         internal bool Visible { get { return shown; } }
         internal bool IsLoading { get { return loading; } }
         internal void Show(bool isPreview,string version,string loader,bool renderOnly=false) {
-            preview=isPreview; finished=false; determinate=false;progress=0;loading=false;loadingHint=-1;
+            preview=isPreview; this.renderOnly=renderOnly; finished=false; determinate=false;progress=displayedProgress=0;loading=false;loadingHint=-1;lastDrawTime=0;
             orbitLayer.Visibility=Visibility.Collapsed;
-            overline.Text=isPreview?"ARAGONITE  /  APERÇU":"ARAGONITE  /  LANCEMENT";
+            overline.Text=isPreview?"Aperçu":"Aragonite Launcher";
             returnButton.Content=isPreview?"Fermer l’aperçu":"Retour au launcher";
             gameTag.Text="Minecraft "+version+"  ·  NeoForge "+loader;
-            phase.Text=isPreview?"Aperçu de la cinématique":"Préparation du jeu";
-            detail.Text=isPreview?"Animation intégrée au launcher. Aucun téléchargement n’est lancé.":"Initialisation de la session Aragonite…";
+            phase.Text=isPreview?"Aperçu":"Préparation du jeu";
+            detail.Text=isPreview?"Aperçu de l’interface de lancement.":"Préparation de Minecraft…";
             progressValue.Text=isPreview?"":"—";
             progressTrack.Visibility=isPreview?Visibility.Collapsed:Visibility.Visible;
-            phase.Foreground=Color("#F7F5FF");
+            phase.Foreground=Color("#F3F3F3");
             shown=true; overlay.Visibility=Visibility.Visible; overlay.UpdateLayout();
             clock.Restart();
             if(renderOnly){Draw(3.2);timer.Stop();}else { Draw(0);timer.Start(); }
@@ -176,10 +176,10 @@ namespace Aragonite {
             if(!Visible||preview||finished)return;
             loading=true;determinate=false;progress=0;loadingHint=-1;
             loadingStartedAt=clock.Elapsed.TotalSeconds;
-            phase.Text="Chargement de Minecraft"; phase.Foreground=Color("#F7F5FF");
+            phase.Text="Chargement de Minecraft"; phase.Foreground=Color("#F3F3F3");
             detail.Text=LoadingHints[0];
             progressTrack.Visibility=Visibility.Visible;
-            orbitLayer.Visibility=Visibility.Visible;
+            orbitLayer.Visibility=Visibility.Collapsed;
             returnButton.Content="Retour au launcher";
             Draw(loadingStartedAt);
         }
@@ -195,7 +195,7 @@ namespace Aragonite {
         internal void Complete(string stage,string message,bool error) {
             if(!Visible||preview)return;
             finished=true;loading=false;orbitLayer.Visibility=Visibility.Collapsed;determinate=true;progress=error?0:100;
-            phase.Text=stage;phase.Foreground=Color(error?"#FFB6C5":"#E3D9FF");detail.Text=message;
+            phase.Text=stage;phase.Foreground=Color(error?"#F28B82":"#81C995");detail.Text=message;
             progressValue.Text=error?"":"100 %";
             returnButton.Content="Revenir à l’accueil";
             Draw(clock.Elapsed.TotalSeconds);
@@ -205,21 +205,20 @@ namespace Aragonite {
         }
         internal void Dismiss() { Hide(); }
         internal void Draw(double time) {
-            // Respect Windows' reduced-motion animation preference.
             bool animate=SystemParameters.ClientAreaAnimation;
             double t=animate?time:3.2;
-            double slow=(Math.Sin(t*.23)+1)/2;
-            sceneScale.ScaleX=sceneScale.ScaleY=1.055+.065*slow;
-            sceneShift.X=animate?-13*slow:0;sceneShift.Y=animate?7*Math.Sin(t*.28):0;
-            beamShift.X=animate?((t*.14)%1)*(overlay.ActualWidth+600)-330:-350;
-            double revealAmount=Math.Max(0,Math.Min(1,(t-.12)/.85));
-            double eased=1-Math.Pow(1-revealAmount,3);
-            reveal.Opacity=eased; revealShift.Y=25*(1-eased);
-            double titleReveal=Math.Max(0,Math.Min(1,(t-.36)/.72)); double titleEase=1-Math.Pow(1-titleReveal,3);
-            title.Opacity=titleEase;titleShift.X=-15*(1-titleEase);
+            double elapsed=Math.Max(0,t-lastDrawTime);
+            lastDrawTime=t;
+            double entrance=Math.Max(0,Math.Min(1,t/.42));
+            double eased=1-Math.Pow(1-entrance,3);
+            sceneScale.ScaleX=sceneScale.ScaleY=1.055;
+            sceneShift.X=sceneShift.Y=beamShift.X=0;
+            reveal.Opacity=eased;title.Opacity=1;
+            revealShift.Y=(1-eased)*12;titleShift.X=0;
+            progressCard.Opacity=eased;
+            progressCardShift.Y=(1-eased)*8;
             double loadingTime=loading?(animate?Math.Max(0,t-loadingStartedAt):.9):0;
-            logoHalo.Opacity=.65+.22*Math.Sin(t*(loading?1.9:1.6)); logoScale.ScaleX=logoScale.ScaleY=1+(loading?.045:.025)*Math.Sin(t*(loading?2.6:1.8));
-            haloRotation.Angle=loading?t*38:t*9;
+            logoHalo.Opacity=0; logoScale.ScaleX=logoScale.ScaleY=1; haloRotation.Angle=0;
             if(loading) {
                 orbitDotRotationA.Angle=loadingTime*150;
                 orbitDotRotationB.Angle=180-loadingTime*105;
@@ -229,39 +228,18 @@ namespace Aragonite {
                 int hint=(int)(loadingTime/3.2)%LoadingHints.Length;
                 if(hint!=loadingHint){loadingHint=hint;detail.Text=LoadingHints[hint];}
             }
-            particles.Time=t;particles.InvalidateVisual();
             double width=Math.Max(0,progressTrack.ActualWidth);
-            progressFill.Width=determinate?width*progress/100:0;
+            if(!determinate) displayedProgress=0;
+            else if(renderOnly||!animate) displayedProgress=progress;
+            else {
+                double blend=1-Math.Exp(-Math.Min(elapsed,.25)*12);
+                displayedProgress+=(progress-displayedProgress)*blend;
+                if(Math.Abs(progress-displayedProgress)<.08)displayedProgress=progress;
+            }
+            progressFill.Width=determinate?width*displayedProgress/100:0;
             sweep.Visibility=determinate||preview||finished?Visibility.Collapsed:Visibility.Visible;
             sweep.Width=Math.Min(loading?230:190,Math.Max(32,width*(loading?.3:.24)));
             if(!determinate) ((TranslateTransform)sweep.RenderTransform).X=animate?((t*(loading?.85:.52))%1)*(width+sweep.Width)-sweep.Width:0;
-        }
-        sealed class CrystalParticles : FrameworkElement {
-            struct Particle { public double X,Y,Speed,Size,Phase; public bool Diamond; }
-            readonly List<Particle> cloud=new List<Particle>();
-            readonly Brush light=Color("#C5B5FF"),blue=Color("#BCEEFF"),violet=Color("#9B72FF");
-            internal double Time;
-            public CrystalParticles() {
-                var random=new Random(4242);
-                for(int i=0;i<56;i++) cloud.Add(new Particle{X=random.NextDouble(),Y=random.NextDouble(),Speed=.007+random.NextDouble()*.016,Size=1+random.NextDouble()*3.8,Phase=random.NextDouble()*Math.PI*2,Diamond=i%7==0});
-            }
-            protected override void OnRender(DrawingContext dc) {
-                base.OnRender(dc);
-                if(ActualWidth<=0||ActualHeight<=0)return;
-                foreach(var p in cloud) {
-                    double y=(p.Y-Time*p.Speed)%1;if(y<0)y+=1;
-                    double x=p.X*ActualWidth+Math.Sin(Time*.44+p.Phase)*21;
-                    var center=new Point(x,y*ActualHeight);
-                    double alpha=(.19+.44*(.5+.5*Math.Sin(Time*1.2+p.Phase)))*(p.X<.42?.48:1);
-                    dc.PushOpacity(alpha);
-                    Brush color=p.Diamond?blue:p.X>.58?light:violet;
-                    if(p.Diamond) {
-                        var geo=new StreamGeometry(); using(var context=geo.Open()){ context.BeginFigure(new Point(center.X,center.Y-p.Size*1.6),true,true);context.LineTo(new Point(center.X+p.Size*.7,center.Y),true,false);context.LineTo(new Point(center.X,center.Y+p.Size*1.6),true,false);context.LineTo(new Point(center.X-p.Size*.7,center.Y),true,false);}
-                        geo.Freeze();dc.DrawGeometry(color,null,geo);
-                    } else {dc.DrawEllipse(color,null,center,p.Size*.55,p.Size*.55);}
-                    dc.Pop();
-                }
-            }
         }
     }
 }
