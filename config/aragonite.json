@@ -1,0 +1,24 @@
+{
+  "brand": {
+    "name": "Aragonite",
+    "accent": "#bba8ff",
+    "accentStrong": "#7755e8",
+    "tagline": "Ton aventure commence ici."
+  },
+  "server": {
+    "host": "play.aragonite.fr",
+    "port": 25565
+  },
+  "minecraft": {
+    "version": "1.21.1",
+    "loader": "neoforge",
+    "loaderVersion": "21.1.218",
+    "javaMajor": 21
+  },
+  "manifestUrl": "",
+  "githubRepository": "SicSou-Dev/AragoLauncher",
+  "updateUrl": "",
+  "discordApplicationId": "1587885875331858495",
+  "discordAssetKey": "aragolauncher-discord"
+}
+

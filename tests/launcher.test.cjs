@@ -1,0 +1,89 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const net = require('node:net');
+const { createHash } = require('node:crypto');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const { safeRelative, validateManifest, syncManifest } = require('../src/services/manifest.cjs');
+const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
+const { connectionArgs, safeVersion } = require('../src/services/game.cjs');
+const { offlineSession } = require('../src/services/offline.cjs');
+function item(filename, content) { const bytes = Buffer.from(content); return { path: filename, url: `https://example.test/${filename}`, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length }; }
+test('manifest: reject traversal, duplicate paths and insecure URLs', () => {
+  assert.equal(safeRelative('mods/test.jar'), 'mods/test.jar');
+  for (const filename of ['../test.jar','mods/../test.jar','mods\\test.jar','mods/CON.txt','mods/foo.','mods//file.jar','/mods/file.jar','saves/test.dat']) assert.throws(() => safeRelative(filename));
+  assert.throws(() => validateManifest({ schemaVersion: 1, release: 'x', files: [item('mods/file.jar','a'), item('mods/FILE.jar','b')] }));
+  assert.throws(() => validateManifest({ schemaVersion: 1, release: 'x', files: [{ ...item('mods/file.jar','a'), url: 'http://example.test/file' }] }));
+});
+test('manifest: synchronize changed files only, preserve personal files, remove obsolete managed files', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-test-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  let downloads = 0;
+  const data = new Map([['mods/a.jar','a1'],['mods/b.jar','b1']]);
+  const fakeFetch = async url => { downloads++; return new Response(data.get(new URL(url).pathname.slice(1))); };
+  const initial = { schemaVersion: 1, release:'1', files:[item('mods/a.jar','a1'),item('mods/b.jar','b1')] };
+  assert.equal((await syncManifest(root, initial, () => {}, fakeFetch)).downloaded, 2);
+  await fs.writeFile(path.join(root,'mods','personal.jar'),'user');
+  assert.equal((await syncManifest(root, initial, () => {}, fakeFetch)).downloaded, 0);
+  data.set('mods/a.jar','a2');
+  const updated = { schemaVersion: 1, release:'2', files:[item('mods/a.jar','a2')] };
+  assert.equal((await syncManifest(root, updated, () => {}, fakeFetch)).downloaded, 1);
+  assert.equal(await fs.readFile(path.join(root,'mods','a.jar'),'utf8'),'a2');
+  assert.equal(await fs.readFile(path.join(root,'mods','personal.jar'),'utf8'),'user');
+  await assert.rejects(fs.stat(path.join(root,'mods','b.jar')), { code:'ENOENT' });
+  assert.equal(downloads, 3);
+});
+test('manifest: corrupted download cannot replace an existing verified file', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-test-')); t.after(() => fs.rm(root,{ recursive:true, force:true }));
+  await fs.mkdir(path.join(root,'mods')); await fs.writeFile(path.join(root,'mods','a.jar'),'good');
+  await assert.rejects(syncManifest(root,{schemaVersion:1,release:'bad',files:[item('mods/a.jar','new!')]},()=>{}, async()=>new Response('evil')), /SHA-256/);
+  assert.equal(await fs.readFile(path.join(root,'mods','a.jar'),'utf8'),'good');
+});
+test('Minecraft ping packet VarInt', () => {
+  for (const value of [0,1,127,128,255,25565,2147483647]) assert.equal(readVarint(varint(value)).value,value);
+  assert.equal(readVarint(Buffer.from([128])),null);
+});
+test('Minecraft status reports the actual player counts', async t => {
+  const server = net.createServer(socket => {
+    socket.once('data', () => {
+      const json = Buffer.from(JSON.stringify({version:{name:'1.21.1'},players:{online:7,max:100}}));
+      socket.end(packet(Buffer.concat([varint(0), varint(json.length), json])));
+    });
+  });
+  try { await new Promise((resolve,reject) => { server.once('error',reject); server.listen(0,'127.0.0.1',resolve); }); }
+  catch(error) { if (['EACCES','EPERM'].includes(error.code)) return t.skip('Local TCP binding unavailable in sandbox'); throw error; }
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const status = await pingServer('127.0.0.1',server.address().port,{srv:false});
+  assert.equal(status.state,'online'); assert.equal(status.online,7); assert.equal(status.max,100);
+});
+test('Server unavailable or unconfigured never displays invented counts', async () => {
+  assert.deepEqual(await pingServer(''),{state:'unconfigured',online:null,max:null});
+});
+test('Direct connection options use Quick Play for recent Minecraft versions', () => {
+  const server = {host:'play.aragonite.fr',port:25565};
+  assert.deepEqual(connectionArgs('1.21.1',server), { extraMCArgs:['--quickPlayMultiplayer','play.aragonite.fr:25565'] });
+  assert.deepEqual(connectionArgs('1.19.4',server), {server:{ip:server.host,port:25565}});
+  assert.throws(() => safeVersion('../bad'));
+});
+test('Offline Minecraft session uses a deterministic UUID without official account', () => {
+  const session = offlineSession('Steve');
+  assert.equal(session.id, '5627dd98e6be3c21b8a8e92344183641');
+  assert.equal(session.name, 'Steve');
+  assert.equal(session.accessToken, '0');
+  assert.equal(session.offline, true);
+  assert.throws(() => offlineSession('nom invalide!'));
+  assert.throws(() => offlineSession(''));
+});
+test('GitHub release manifest stages flat, collision-resistant assets', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-github-test-')); t.after(() => fs.rm(root,{recursive:true,force:true}));
+  const source = path.join(root,'modpack'), output = path.join(root,'assets');
+  await fs.mkdir(path.join(source,'mods'),{recursive:true}); await fs.mkdir(path.join(source,'config'),{recursive:true});
+  await fs.writeFile(path.join(source,'mods','same name.jar'),'mod'); await fs.writeFile(path.join(source,'config','same name.jar'),'cfg');
+  await promisify(execFile)(process.execPath,[path.join(__dirname,'../scripts/create-github-modpack.cjs'),source,'test/aragonite-mods','modpack-v1',output]);
+  const manifest = validateManifest(JSON.parse(await fs.readFile(path.join(output,'manifest.json'),'utf8')));
+  assert.equal(manifest.files.length,2);
+  const filenames = (await fs.readdir(output)).filter(name=>name!=='manifest.json'); assert.equal(filenames.length,2);
+  for (const file of manifest.files) { assert.match(file.url,/^https:\/\/github\.com\/test\/aragonite-mods\/releases\/download\/modpack-v1\//); assert.ok(filenames.includes(new URL(file.url).pathname.split('/').pop())); }
+});

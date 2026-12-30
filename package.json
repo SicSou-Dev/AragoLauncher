@@ -1,0 +1,41 @@
+{
+  "name": "aragonite-launcher",
+  "version": "0.6.0",
+  "description": "Launcher communautaire Aragonite pour Minecraft Java Edition",
+  "author": "Aragonite",
+  "private": true,
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "check": "node --check src/main.cjs && node --check src/preload.cjs && node --check src/ui/app.js",
+    "dist": "electron-builder --config electron-builder.config.js --publish never",
+    "dist:win": "electron-builder --config electron-builder.config.js --win --publish never",
+    "dist:mac": "electron-builder --config electron-builder.config.js --mac --publish never",
+    "dist:linux": "electron-builder --config electron-builder.config.js --linux --publish never",
+    "manifest": "node scripts/create-manifest.cjs",
+    "manifest:github": "node scripts/create-github-modpack.cjs",
+    "check:dependencies": "node scripts/check-dependencies.cjs"
+  },
+  "dependencies": {
+    "@xmcl/core": "2.12.1",
+    "@xmcl/installer": "5.3.0",
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "net.aragonite.launcher",
+    "productName": "Aragonite Launcher",
+    "artifactName": "Aragonite-Launcher-${version}-${os}-${arch}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "config/**/*", "package.json"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64", "arm64"] }] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }, { "target": "zip", "arch": ["x64", "arm64"] }], "category": "public.app-category.games" },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64", "arm64"] }], "category": "Game" }
+  }
+}
+

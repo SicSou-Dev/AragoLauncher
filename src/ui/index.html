@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Aragonite Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 12h8M8 16h6"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01M12 7h5M12 17h5"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M3 7l9 5 9-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M4 6l5 6-5 6M12 18h8"/></symbol>
+    <symbol id="i-config" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M4 12h4M12 12h8"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/><circle cx="10" cy="12" r="2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-java" viewBox="0 0 24 24"><path d="M6 2h9l1 9H8z M10 11v4c0 2 5 2 5 0v-2"/><path d="M7 21h10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-ribbons"><i></i><i></i><i></i></div>
+    <div class="ambient-grid"></div>
+    <svg class="ambient-hex top" viewBox="0 0 100 100">
+      <path d="M50 4 90 27v46L50 96 10 73V27Z"/>
+      <path d="M50 16 79.6 33v34L50 84 20.4 67V33Z"/>
+      <path d="M50 28 69.2 39v22L50 72 30.8 61V39Z"/>
+      <path class="spokes" d="M50 4v92M10 27l80 46M90 27 10 73"/>
+      <path class="sat" d="M92 12 98 15.5v7L92 26l-6-3.5v-7Z"/>
+      <circle cx="50" cy="4" r="2.4"/>
+      <circle class="cyan" cx="90" cy="27" r="2.1"/>
+      <circle class="violet" cx="10" cy="73" r="1.8"/>
+      <circle class="mint" cx="66" cy="48" r="2.2"/>
+    </svg>
+    <svg class="ambient-hex bottom" viewBox="0 0 100 100">
+      <path d="M50 4 90 27v46L50 96 10 73V27Z"/>
+      <path class="dash2" d="M50 22 74 35.5v29L50 78 26 64.5v-29Z"/>
+      <path class="spokes" d="M50 4v92M10 27l80 46M90 27 10 73"/>
+      <circle class="mint" cx="50" cy="4" r="2.2"/>
+      <circle class="cyan" cx="90" cy="27" r="2"/>
+    </svg>
+    <svg class="ambient-rings" viewBox="0 0 800 800">
+      <circle cx="390" cy="410" r="390"/>
+      <circle class="dash" cx="390" cy="410" r="290"/>
+    </svg>
+    <i class="ambient-line l1"></i><i class="ambient-line l2"></i>
+    <div class="ambient-vignette"></div>
+    <span class="ambient-glow one"></span><span class="ambient-glow two"></span><span class="ambient-glow three"></span>
+    <canvas id="ambient-canvas"></canvas>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 52 58">
+            <path fill="#5B3FE0" d="M26 0 51 14.5v29L26 58 1 43.5v-29Z"/>
+            <path fill="#9B82FF" d="M26 0 51 14.5 26 29 1 14.5Z"/>
+            <path fill="#D9CCFF" opacity=".55" d="M26 0 51 14.5 26 29Z"/>
+            <path fill="#3A2499" opacity=".8" d="M26 29 51 14.5v29L26 58Z"/>
+            <path fill="#1B1238" d="M26 8.5 41 46h-9.2L26 29l-5.8 17H11Z"/>
+            <path stroke="#FFFFFF" stroke-opacity=".42" fill="none" d="M26 0v29M1 14.5h50M1 43.5 26 29l25 14.5"/>
+            <path fill="#6FD8FF" d="M26 29 51 14.5v3.5L26 32.5Z"/>
+          </svg>
+        </div>
+        <div><strong id="brand-name">ARAGONITE</strong><small><i></i>LAUNCHER</small></div>
+      </div>
+      <div class="nav-label">NAVIGATION</div>
+      <nav class="navigation" aria-label="Navigation principale">
+        <button class="nav-link active" data-view="home"><span class="nav-icon"><svg class="icon"><use href="#i-home"></use></svg></span><span>Accueil</span></button>
+        <button class="nav-link" data-view="settings"><span class="nav-icon"><svg class="icon"><use href="#i-sliders"></use></svg></span><span>Paramètres</span></button>
+        <button class="nav-link" data-view="logs"><span class="nav-icon"><svg class="icon"><use href="#i-logs"></use></svg></span><span>Journal</span></button>
+      </nav>
+      <div class="sidebar-note">
+        <div class="sidebar-note-title"><span class="note-icon"><svg viewBox="0 0 11 13" aria-hidden="true"><path fill="currentColor" d="M5.5 0 11 3.1v6.8L5.5 13 0 9.9V3.1ZM5.5 4.2 8.2 5.8v1.4L5.5 5.6 2.8 7.2V5.8Z"/></svg></span><span>PROFIL LOCAL</span></div>
+        <p>Ton pseudo et ton skin restent sur ce PC. Aucun compte externe requis.</p>
+      </div>
+      <div class="sidebar-bottom">
+        <div id="account-section">
+          <div class="account-card">
+            <div class="avatar" id="avatar" aria-hidden="true">J</div>
+            <div class="account-text"><small>PROFIL HORS-LIGNE</small><strong id="account-name">Joueur</strong><span id="account-status">Mode hors-ligne</span></div>
+            <span class="account-chevron" aria-hidden="true">›</span>
+          </div>
+        </div>
+        <div class="version-card">
+          <div><strong id="launcher-version">v0.6.0</strong><small>Windows · Electron</small></div>
+          <span class="tiny-dot"></span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <div class="context-label"><i></i>ARAGONITE LAUNCHER</div>
+          <h1 id="page-title">Accueil</h1>
+        </div>
+        <div class="top-status"><span id="top-status-dot" class="status-dot neutral"></span><span id="top-status">Serveur à configurer</span><button id="refresh" class="icon-button" title="Actualiser le statut" aria-label="Actualiser le statut"><svg class="icon"><use href="#i-refresh"></use></svg></button></div>
+      </header>
+
+      <section id="home" class="view active">
+        <div class="hero">
+          <div class="hero-bg" aria-hidden="true"></div>
+          <div class="hero-shade" aria-hidden="true"></div>
+          <div class="hero-ambient" aria-hidden="true"></div>
+          <div class="hero-sheen" aria-hidden="true"></div>
+          <div class="hero-fx" aria-hidden="true"><canvas id="hero-canvas"></canvas></div>
+          <div class="hero-copy">
+            <div class="badge-row"><span class="badge"><i></i>MINECRAFT JAVA EDITION</span><span class="badge green">MODE HORS-LIGNE</span></div>
+            <div class="hero-welcome">Bienvenue sur</div>
+            <h2 id="hero-title">ARAGONITE</h2>
+            <p id="tagline">Ton aventure commence ici.</p>
+            <div class="hero-controls">
+              <button id="play-button" class="play"><span class="play-glow" aria-hidden="true"></span><span class="play-symbol" aria-hidden="true"></span><span>JOUER</span></button>
+              <div class="play-meta"><strong id="game-version">Minecraft</strong><span class="meta-loader"><i></i><span id="loader-name">Version à configurer</span></span></div>
+            </div>
+          </div>
+          <aside class="hero-card" aria-hidden="true">
+            <div class="hero-card-label"><i></i>MON PERSONNAGE</div>
+            <div class="hero-emblem">
+              <span class="emblem-ring r1"></span>
+              <span class="emblem-ring r2"></span>
+              <span class="emblem-ring r3"></span>
+              <span class="emblem-ring dashed"></span>
+              <span class="emblem-ring inner"></span>
+              <span class="emblem-glow"></span>
+              <span class="emblem-floor-shadow"></span>
+              <span class="emblem-floor"></span>
+              <div class="emblem-avatar">
+                <svg viewBox="0 0 16 22" shape-rendering="crispEdges" aria-hidden="true">
+                  <g fill="#3A2A78"><rect x="4" y="0" width="8" height="1"/><rect x="4" y="1" width="1" height="2"/><rect x="7" y="1" width="2" height="1"/><rect x="11" y="1" width="1" height="2"/><rect x="4" y="2" width="2" height="1"/><rect x="10" y="2" width="2" height="1"/></g>
+                  <g fill="#5642A6"><rect x="5" y="1" width="2" height="1"/><rect x="9" y="1" width="2" height="1"/></g>
+                  <g fill="#C7A0F1"><rect x="6" y="2" width="4" height="1"/><rect x="4" y="3" width="8" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="7" y="4" width="2" height="1"/><rect x="11" y="4" width="1" height="2"/><rect x="4" y="5" width="2" height="2"/><rect x="10" y="5" width="1" height="2"/><rect x="4" y="7" width="2" height="1"/><rect x="10" y="7" width="2" height="1"/><rect x="2" y="16" width="2" height="1"/><rect x="12" y="16" width="2" height="1"/></g>
+                  <g fill="#E0C8FB"><rect x="5" y="3" width="2" height="1"/><rect x="4" y="6" width="1" height="1"/></g>
+                  <g fill="#FFFFFF"><rect x="5" y="4" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/></g>
+                  <g fill="#4B2FC2"><rect x="6" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/></g>
+                  <g fill="#AD84E4"><rect x="6" y="5" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="6" y="7" width="4" height="1"/><rect x="3" y="12" width="2" height="4"/><rect x="11" y="12" width="2" height="4"/><rect x="7" y="13" width="1" height="3"/></g>
+                  <g fill="#8F5FCB"><rect x="6" y="6" width="4" height="1"/></g>
+                  <g fill="#3E2A9E"><rect x="2" y="8" width="2" height="1"/><rect x="12" y="8" width="2" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="4" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="4" y="14" width="2" height="1"/><rect x="10" y="14" width="2" height="1"/><rect x="4" y="15" width="8" height="2"/></g>
+                  <g fill="#5B3FD6"><rect x="2" y="9" width="2" height="6"/><rect x="12" y="9" width="2" height="6"/><rect x="4" y="10" width="8" height="3"/><rect x="6" y="13" width="1" height="1"/><rect x="7" y="13" width="2" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="6" y="14" width="4" height="1"/><rect x="5" y="15" width="6" height="1"/></g>
+                  <g fill="#7B5CF2"><rect x="4" y="8" width="8" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="8" y="9" width="2" height="1"/><rect x="10" y="9" width="1" height="1"/></g>
+                  <g fill="#A98CFF"><rect x="2" y="15" width="2" height="1"/><rect x="12" y="15" width="2" height="1"/></g>
+                  <g fill="#2A2350"><rect x="4" y="17" width="8" height="2"/><rect x="4" y="19" width="3" height="2"/><rect x="9" y="19" width="3" height="2"/></g>
+                  <g fill="#1C1840"><rect x="7" y="19" width="1" height="2"/><rect x="8" y="19" width="1" height="2"/></g>
+                  <g fill="#171233"><rect x="4" y="21" width="4" height="1"/><rect x="8" y="21" width="4" height="1"/></g>
+                  <g fill="#342C70"><rect x="9" y="21" width="2" height="1"/></g>
+                </svg>
+              </div>
+            </div>
+            <strong>Aventurier Aragonite</strong>
+            <small>Profil local · prêt hors-ligne</small>
+          </aside>
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-top">
+            <div class="progress-heading"><span class="icon-tile"><svg class="icon"><use href="#i-download"></use></svg></span><div><span class="progress-label" id="progress-label">État du jeu</span><strong id="progress-detail">Configuration du launcher requise</strong></div></div>
+            <span class="progress-value" id="progress-value">—</span>
+          </div>
+          <div class="bar"><div id="progress-bar"></div></div>
+          <p id="notice" role="status">Les informations du serveur seront affichées dès sa configuration.</p>
+        </div>
+
+        <div class="overview">
+          <article class="info-card server-card">
+            <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-server"></use></svg></span>
+            <div class="card-head"><span class="icon-tile cyan"><svg class="icon"><use href="#i-server"></use></svg></span><span class="card-label">Serveur Aragonite</span><span class="status-dot neutral" id="server-dot"></span></div>
+            <div class="big-number" id="players">— <small>/ —</small></div>
+            <div class="card-footer"><span>Joueurs connectés</span><span id="latency">— ms</span></div>
+            <div class="capacity"><div id="capacity-bar"></div></div>
+            <div id="server-address" class="address-chip"><i></i>Adresse à configurer</div>
+          </article>
+          <article class="info-card">
+            <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-cube"></use></svg></span>
+            <div class="card-head"><span class="icon-tile violet"><svg class="icon"><use href="#i-cube"></use></svg></span><span class="card-label">Modpack</span></div>
+            <div class="card-main" id="modpack-title">À configurer</div>
+            <p id="modpack-detail">Vérification et téléchargement automatiques avant chaque lancement.</p>
+            <div class="card-bottom"><span id="modpack-status" class="status-label">En attente</span><button class="text-action" id="sync-mods" disabled>Vérifier les mods</button></div>
+          </article>
+          <article class="info-card">
+            <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-refresh"></use></svg></span>
+            <div class="card-head"><span class="icon-tile green"><svg class="icon"><use href="#i-refresh"></use></svg></span><span class="card-label">Launcher</span></div>
+            <div class="card-main" id="update-title">Version 0.6.0</div>
+            <p id="update-detail">Canal de mise à jour non configuré.</p>
+            <div class="card-bottom"><button class="text-action" id="check-updates">Vérifier les mises à jour</button><button class="outline full hidden" id="install-update">Installer la mise à jour</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="settings" class="view">
+        <div class="settings-layout">
+          <article class="settings-card">
+            <div class="card-heading"><span class="icon-tile"><svg class="icon"><use href="#i-bolt"></use></svg></span><div><h2>Performance</h2><p>Mémoire allouée à Minecraft</p></div></div>
+            <div class="setting-row"><label for="ram">Mémoire vive (RAM)</label><strong id="ram-value">4 Go</strong></div>
+            <input id="ram" type="range" min="1024" max="8192" step="512" value="4096" aria-label="Mémoire vive allouée à Minecraft">
+            <div class="range-labels"><span>1 Go</span><span id="ram-max">8 Go</span></div>
+            <div class="separator"></div>
+            <div class="setting-row toggle-row toggle-box"><div><label for="close-on-launch">Masquer le launcher pendant le jeu</label><p>La fenêtre sera restaurée à la fin de la session.</p></div><input id="close-on-launch" class="switch" type="checkbox"></div>
+            <div class="separator"></div>
+            <div class="field-group">
+              <label for="offline-name">Pseudo hors-ligne</label>
+              <p>Choisis ton pseudo (1 à 16 caractères : lettres, chiffres ou _). Aucun compte Microsoft n’est requis.</p>
+              <input id="offline-name" class="text-input" type="text" maxlength="16" autocomplete="off" spellcheck="false" value="Joueur">
+            </div>
+            <button id="save-settings" class="primary">Enregistrer les paramètres</button>
+          </article>
+
+          <article class="settings-card">
+            <div class="card-heading"><span class="icon-tile cyan"><svg class="icon"><use href="#i-code"></use></svg></span><div><h2>Java &amp; fichiers</h2><p>Environnement d’exécution du jeu</p></div></div>
+            <div class="field-label">Exécutable Java</div>
+            <div class="java-path" id="java-path">Sélection automatique</div>
+            <div class="button-row"><button class="outline" id="choose-java">Choisir Java</button><button class="outline" id="reset-java">Automatique</button></div>
+            <div class="separator"></div>
+            <h2 class="sub-heading">Fichiers du jeu</h2>
+            <p class="sub-copy">Accède au dossier Aragonite, séparé de ton installation Minecraft habituelle.</p>
+            <div class="button-row"><button class="outline" id="open-folder">Ouvrir le dossier du jeu</button></div>
+          </article>
+
+          <article class="settings-card wide">
+            <div class="card-heading"><span class="icon-tile"><svg class="icon"><use href="#i-config"></use></svg></span><div><h2>Configuration Aragonite</h2><p>Paramètres actifs du launcher</p></div></div>
+            <div class="config-grid">
+              <div><span><i class="dot cyan"></i>ADRESSE SERVEUR</span><strong id="config-address">Non renseignée</strong></div>
+              <div><span><i class="dot violet"></i>MINECRAFT</span><strong id="config-version">Non renseignée</strong></div>
+              <div><span><i class="dot mint"></i>MODLOADER</span><strong id="config-loader">Non renseigné</strong></div>
+              <div><span><i class="dot pink"></i>MISES À JOUR</span><strong id="config-updates">Non configurées</strong></div>
+            </div>
+            <p class="config-note">Cette configuration est définie par l’équipe Aragonite lors de la publication.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="logs" class="view">
+        <article class="settings-card log-card">
+          <div class="log-header">
+            <div class="card-heading"><span class="icon-tile"><svg class="icon"><use href="#i-code"></use></svg></span><div><h2>Journal du launcher</h2><p>Tes derniers messages techniques et activités.</p></div></div>
+            <button id="copy-log" class="outline"><svg class="icon"><use href="#i-copy"></use></svg>Copier le journal</button>
+          </div>
+          <div class="terminal">
+            <div class="terminal-bar"><i></i><i></i><i></i><span>aragonite-launcher.log</span><em>CONSOLE LOCALE</em></div>
+            <pre id="log-output">Aucun lancement enregistré.</pre>
+          </div>
+        </article>
+      </section>
+
+      <footer><span>Aragonite Launcher · version 0.6.0</span><span>Non affilié à Mojang ou Microsoft.</span></footer>
+    </main>
+  </div>
+
+  <div id="launch-overlay" class="launch-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="launch-phase">
+    <div class="launch-backdrop" aria-hidden="true"></div>
+    <div class="launch-shade" aria-hidden="true"></div>
+    <div class="launch-beam" aria-hidden="true"></div>
+    <div class="launch-content">
+      <div class="launch-top">
+        <div class="launch-overline"><span class="launch-dot"></span><span id="launch-overline-text">ARAGONITE&nbsp;&nbsp;/&nbsp;&nbsp;LANCEMENT</span></div>
+        <button id="launch-return" class="launch-return" type="button">Retour au launcher</button>
+      </div>
+      <div class="launch-hero">
+        <div class="launch-orbit" aria-hidden="true">
+          <span class="orbit-ring"></span>
+          <span class="orbit-dot dot-a"></span>
+          <span class="orbit-dot dot-b"></span>
+          <div class="brand-mark launch-mark"><i></i><b></b></div>
+        </div>
+        <div class="launch-eyebrow">L’AVENTURE COMMENCE</div>
+        <h2 class="launch-title">ARAGONITE</h2>
+        <span class="launch-rule"></span>
+        <div id="launch-game" class="launch-game">Minecraft Java Edition  ·  NeoForge</div>
+      </div>
+      <div class="launch-panel">
+        <div class="launch-panel-top">
+          <strong id="launch-phase">Préparation du jeu</strong>
+          <span id="launch-value" class="launch-value">—</span>
+        </div>
+        <div id="launch-track" class="launch-track indeterminate"><div id="launch-bar" class="launch-fill"></div><div class="launch-sweep"></div></div>
+        <p id="launch-detail" class="launch-detail">Initialisation de la session Aragonite…</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="preview-bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
