@@ -1,6 +1,6 @@
 {
   "name": "aragonite-launcher",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Launcher communautaire Aragonite pour Minecraft Java Edition",
   "author": "Aragonite",
   "private": true,
@@ -39,6 +39,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "assets/aragonite-icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -51,7 +52,10 @@
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerIcon": "assets/aragonite-icon.ico",
+      "uninstallerIcon": "assets/aragonite-icon.ico"
     },
     "mac": {
       "target": [

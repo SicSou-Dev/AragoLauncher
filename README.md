@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.2`) doit correspondre au tag `v0.6.2`.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.3`) doit correspondre au tag `v0.6.3`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -117,6 +117,9 @@ Le launcher interroge automatiquement son canal de mise à jour au démarrage pu
 ## État de cette version
 
 Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité visuelle officielle et les dépôts GitHub restent à fournir. Les tests locaux vérifient les mécanismes indépendants du serveur. Le lancement complet et les installateurs doivent être testés sur les trois systèmes après installation des dépendances et configuration définitive.
+
+### Version 0.6.3 — icône Windows
+- Icône Aragonite intégrée à l’application, à l’installateur et au raccourci de bureau Windows.
 
 ### Version 0.6.2 — publication corrigée
 - Correction du build macOS sans certificat de signature configuré.
