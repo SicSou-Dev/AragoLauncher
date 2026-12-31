@@ -245,7 +245,7 @@
             </Button>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom">
-            <Grid Margin="5,0,5,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Version 0.6.1" FontSize="11.5" Foreground="#96A3C6" FontWeight="SemiBold"/><TextBlock Text="Windows · natif" FontSize="10.5" Foreground="#64749A" Margin="0,3,0,0"/></StackPanel><Grid Grid.Column="1" Width="16" Height="16" VerticalAlignment="Center"><Ellipse Width="14" Height="14" Fill="#3A8A76FF"/><Ellipse Width="6" Height="6" Fill="#9C8BFF"/></Grid></Grid>
+            <Grid Margin="5,0,5,2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Version 0.6.2" FontSize="11.5" Foreground="#96A3C6" FontWeight="SemiBold"/><TextBlock Text="Windows · natif" FontSize="10.5" Foreground="#64749A" Margin="0,3,0,0"/></StackPanel><Grid Grid.Column="1" Width="16" Height="16" VerticalAlignment="Center"><Ellipse Width="14" Height="14" Fill="#3A8A76FF"/><Ellipse Width="6" Height="6" Fill="#9C8BFF"/></Grid></Grid>
           </StackPanel>
           <Grid/>
         </DockPanel>
@@ -390,7 +390,7 @@
                   <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal"><Border Width="38" Height="38" CornerRadius="12" BorderThickness="1" BorderBrush="#2E5A66"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#174648" Offset="0"/><GradientStop Color="#102B3A" Offset="1"/></LinearGradientBrush></Border.Background><Path Width="17" Height="17" Stretch="Uniform" Fill="#8DEBC7" Data="M8,0 A8,8 0 0 1 16,8 L13.5,8 A5.5,5.5 0 0 0 8,2.5 L8,5 3.2,1.5 8,-2 Z M8,16 A8,8 0 0 1 0,8 L2.5,8 A5.5,5.5 0 0 0 8,13.5 L8,11 12.8,14.5 8,18 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Launcher" Style="{StaticResource SmallLabel}" FontSize="14" VerticalAlignment="Center" Margin="11,0,0,0"/></StackPanel>
-                    <TextBlock Grid.Row="1" Text="Version 0.6.1" FontFamily="Bahnschrift" FontSize="24" FontWeight="Bold" Margin="0,10,0,4"/>
+                    <TextBlock Grid.Row="1" Text="Version 0.6.2" FontFamily="Bahnschrift" FontSize="24" FontWeight="Bold" Margin="0,10,0,4"/>
                     <TextBlock x:Name="UpdateDetail" Grid.Row="2" Text="Canal de mise à jour à configurer." Style="{StaticResource Muted}" FontSize="12" Margin="0,0,0,10"/>
                     <Button x:Name="UpdatesBtn" Grid.Row="3" Content="Mises à jour" Style="{StaticResource Ghost}" HorizontalAlignment="Stretch" VerticalAlignment="Bottom" Padding="12,9"/>
                   </Grid>
@@ -549,7 +549,7 @@
               </Grid>
             </Border>
           </StackPanel>
-          <Grid Margin="2,10,2,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Aragonite Launcher · version 0.6.1" Foreground="#6C7BA3" FontSize="10.5"/><TextBlock Grid.Column="1" Text="Non affilié à Mojang ou Microsoft." Foreground="#6C7BA3" FontSize="10.5"/></Grid>
+          <Grid Margin="2,10,2,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Aragonite Launcher · version 0.6.2" Foreground="#6C7BA3" FontSize="10.5"/><TextBlock Grid.Column="1" Text="Non affilié à Mojang ou Microsoft." Foreground="#6C7BA3" FontSize="10.5"/></Grid>
         </StackPanel>
       </ScrollViewer>
     </Grid>

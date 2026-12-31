@@ -31,10 +31,18 @@ jobs:
         run: npm test
       - name: Verify Minecraft engine
         run: npm run check:dependencies
+      - name: Configure macOS signing certificate
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          SIGNING_CERTIFICATE: ${{ secrets.CSC_LINK }}
+        run: |
+          if [ -n "$SIGNING_CERTIFICATE" ]; then
+            echo "CSC_LINK=$SIGNING_CERTIFICATE" >> "$GITHUB_ENV"
+          fi
       - name: Build native installer
         run: npm run dist:${{ matrix.platform }}
         env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}

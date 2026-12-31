@@ -40,7 +40,7 @@ namespace Aragonite {
             Uri uri;
             if (!Uri.TryCreate(url,UriKind.Absolute,out uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0) throw new IOException("URL de téléchargement invalide.");
             var request = (HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent = "AragoniteLauncher/0.6.1"; request.Timeout = 35000; request.ReadWriteTimeout = 45000; request.MaximumAutomaticRedirections = 8;
+            request.UserAgent = "AragoniteLauncher/0.6.2"; request.Timeout = 35000; request.ReadWriteTimeout = 45000; request.MaximumAutomaticRedirections = 8;
             var response = (HttpWebResponse)request.GetResponse();
             if (response.ResponseUri.Scheme != "https") { response.Close(); throw new IOException("Redirection non sécurisée."); }
             return response;
@@ -258,7 +258,7 @@ namespace Aragonite {
             // Offline profile uses the standard legacy variables expected by an offline client/server.
             // No Microsoft token is sent or stored.
             var variables=new Dictionary<string,string> {
-                {"natives_directory",prepared.NativeDirectory},{"launcher_name","Aragonite"},{"launcher_version","0.6.1"},
+                {"natives_directory",prepared.NativeDirectory},{"launcher_name","Aragonite"},{"launcher_version","0.6.2"},
                 {"classpath",String.Join(";",prepared.Classpath)},{"classpath_separator",";"},{"library_directory",Path.Combine(root,"libraries")},
                 {"version_name",prepared.VersionId},{"version_type","release"},{"game_directory",root},{"assets_root",Path.Combine(root,"assets")},
                 {"assets_index_name",StringValue(Child(prepared.Vanilla,"assetIndex"),"id")},{"auth_player_name",session.Name},
