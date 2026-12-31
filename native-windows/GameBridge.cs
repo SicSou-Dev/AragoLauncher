@@ -125,7 +125,7 @@ namespace Aragonite {
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != "https" || !String.IsNullOrEmpty(uri.UserInfo))
                 throw new IOException("Adresse de téléchargement non sécurisée.");
             var request = (HttpWebRequest)WebRequest.Create(uri);
-            request.UserAgent = "AragoniteLauncher/0.6.0";
+            request.UserAgent = "AragoniteLauncher/0.6.1";
             request.Accept = "*/*"; request.Timeout = 30000; request.ReadWriteTimeout = 45000; request.MaximumAutomaticRedirections = 8;
             var response = (HttpWebResponse)request.GetResponse();
             if (response.ResponseUri.Scheme != "https") { response.Close(); throw new IOException("Redirection non sécurisée."); }

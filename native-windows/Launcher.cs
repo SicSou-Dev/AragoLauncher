@@ -25,8 +25,8 @@ using Microsoft.Win32;
 [assembly: AssemblyDescription("Launcher Windows pour le serveur Minecraft Aragonite")]
 [assembly: AssemblyCompany("Aragonite")]
 [assembly: AssemblyProduct("Aragonite Launcher")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyFileVersion("0.6.1.0")]
 
 namespace Aragonite {
     public class Configuration {
@@ -201,7 +201,7 @@ namespace Aragonite {
             Find<Button>("AutoJavaBtn").Click += delegate { settings.javaPath = ""; Set("JavaPath", "Sélection automatique"); SaveSettings(); };
             Find<Button>("FolderBtn").Click += delegate { try { Directory.CreateDirectory(gameDir); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + gameDir + "\"") { UseShellExecute = true }); } catch (Exception ex) { Notify("Dossier indisponible", ex.Message); } };
             Find<Button>("CopyLogBtn").Click += delegate { try { Clipboard.SetText(Find<TextBox>("LogBox").Text); } catch {} };
-            Log("Aragonite Launcher Windows — version 0.6.0");
+            Log("Aragonite Launcher Windows — version 0.6.1");
         }
         static string DefaultOfflineUsername() {
             string name=Regex.Replace(Environment.UserName??"","[^A-Za-z0-9_]","");
@@ -482,12 +482,12 @@ namespace Aragonite {
             if (String.IsNullOrWhiteSpace(config.githubRepository)) { Notify("Mises à jour", "Le dépôt GitHub du launcher n’est pas encore renseigné."); return; }
             if (!Regex.IsMatch(config.githubRepository, @"^[\w.-]+/[\w.-]+$")) { Notify("Mises à jour", "Dépôt GitHub invalide."); return; }
             Find<Button>("UpdatesBtn").IsEnabled = false; Set("UpdateDetail", "Recherche de versions…");
-            try { string tag = await Task.Run(() => { var request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + config.githubRepository + "/releases/latest"); request.UserAgent = "AragoniteLauncher/0.6.0"; request.Timeout = 15000; using (var response = request.GetResponse()) using (var reader = new StreamReader(response.GetResponseStream())) { var item = json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd()); return Convert.ToString(item["tag_name"]); } }); Set("UpdateDetail", "Dernière version : " + tag); Notify("Version GitHub vérifiée", "Dernière release : " + tag + ". L'installation automatique sera raccordée à la version de distribution."); }
+            try { string tag = await Task.Run(() => { var request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + config.githubRepository + "/releases/latest"); request.UserAgent = "AragoniteLauncher/0.6.1"; request.Timeout = 15000; using (var response = request.GetResponse()) using (var reader = new StreamReader(response.GetResponseStream())) { var item = json.Deserialize<Dictionary<string, object>>(reader.ReadToEnd()); return Convert.ToString(item["tag_name"]); } }); Set("UpdateDetail", "Dernière version : " + tag); Notify("Version GitHub vérifiée", "Dernière release : " + tag + ". L'installation automatique sera raccordée à la version de distribution."); }
             catch { Set("UpdateDetail", "Vérification indisponible."); Notify("Mises à jour", "Impossible de joindre GitHub Releases."); }
             finally { Find<Button>("UpdatesBtn").IsEnabled = true; }
         }
         static Uri Https(string url) { Uri uri; if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != Uri.UriSchemeHttps || !String.IsNullOrEmpty(uri.UserInfo)) throw new IOException("URL HTTPS requise."); return uri; }
-        static HttpWebResponse Fetch(string url) { var request = (HttpWebRequest)WebRequest.Create(Https(url)); request.UserAgent = "AragoniteLauncher/0.6.0"; request.Timeout = 30000; request.ReadWriteTimeout = 45000; var response = (HttpWebResponse)request.GetResponse(); if (response.ResponseUri.Scheme != Uri.UriSchemeHttps) { response.Close(); throw new IOException("Redirection non sécurisée."); } return response; }
+        static HttpWebResponse Fetch(string url) { var request = (HttpWebRequest)WebRequest.Create(Https(url)); request.UserAgent = "AragoniteLauncher/0.6.1"; request.Timeout = 30000; request.ReadWriteTimeout = 45000; var response = (HttpWebResponse)request.GetResponse(); if (response.ResponseUri.Scheme != Uri.UriSchemeHttps) { response.Close(); throw new IOException("Redirection non sécurisée."); } return response; }
         static string Hash(string file) { using (var sha = SHA256.Create()) using (var stream = File.OpenRead(file)) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant(); }
         static bool Matches(string file, ModFile spec) { return File.Exists(file) && new FileInfo(file).Length == spec.size && String.Equals(Hash(file), spec.sha256, StringComparison.OrdinalIgnoreCase); }
         static string SafeDestination(string root, string filename) {

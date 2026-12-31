@@ -2,7 +2,7 @@
 
 Launcher desktop pour Minecraft Java Edition, destiné au serveur **play.aragonite.fr**.
 
-## Version Windows native 0.6.0
+## Version Windows native 0.6.1
 
 Ouvre directement `AragoniteLauncher.exe`, à la racine du dossier. Cette application Windows native WPF ne requiert ni Node.js, ni npm, ni aucun autre launcher. Le moteur Minecraft se trouve dans l'exécutable Aragonite lui-même. L'interface « Édition Cristal » s'inspire des launchers gaming premium : fond vectoriel bleu nuit (grille technique, treillis de cristal, halos et poussières lumineuses), illustration géométrique maison (cristaux facettés et terrain voxel), barre latérale et cartes en verre, titre géant en dégradé, bouton Jouer lumineux, fiche personnage holographique, profil 3D, réglages et console enrichis. La version Electron reprend la même direction artistique. L'exécutable n'est pas encore signé pour une distribution publique ; l'installation automatique des mises à jour du launcher reste à raccorder.
 
@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Avant le premier build de production, renseigner `githubRepository`, vérifier les versions de `package.json` et du tag (`v0.6.0` pour `0.6.0`), puis créer le tag et le pousser sur GitHub.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.1`) doit correspondre au tag `v0.6.1`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -117,6 +117,10 @@ Le launcher interroge automatiquement son canal de mise à jour au démarrage pu
 ## État de cette version
 
 Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité visuelle officielle et les dépôts GitHub restent à fournir. Les tests locaux vérifient les mécanismes indépendants du serveur. Le lancement complet et les installateurs doivent être testés sur les trois systèmes après installation des dépendances et configuration définitive.
+
+### Version 0.6.1 — interface et lancement
+- Restauration du fond illustré derrière le titre Aragonite sur l’accueil.
+- Suppression des mentions « profil local » et amélioration de l’animation et de la progression au lancement.
 
 ### Version Windows 0.6.0 — profil hors-ligne, skins et activité Discord
 - Profil hors-ligne : le pseudo est modifiable dans **Mon profil** et dans **Paramètres** (côté Electron). L'UUID hors-ligne déterministe (`OfflinePlayer:<pseudo>`) est utilisé pour le lancement.
