@@ -9,7 +9,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { safeRelative, validateManifest, syncManifest } = require('../src/services/manifest.cjs');
 const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
-const { connectionArgs, safeVersion, configurationIssues, errorDetails, installWithRetries } = require('../src/services/game.cjs');
+const { connectionArgs, safeVersion, configurationIssues, errorDetails, installWithRetries, repairMissingAssets } = require('../src/services/game.cjs');
 const { offlineSession } = require('../src/services/offline.cjs');
 const { inspectSkinPng, maxSkinBytes } = require('../src/services/skin.cjs');
 const { fetchAccountSkin } = require('../src/services/skin-profile.cjs');
@@ -90,8 +90,49 @@ test('Minecraft downloads retry aggregate network failures and preserve their un
   assert.equal(attempts, 2);
   assert.equal(retries, 1);
 
-  const failure = new Error('Installation failed', { cause: new AggregateError([new Error('HTTP 503')]) });
-  assert.ok(errorDetails(failure).some(detail => detail.includes('HTTP 503')));
+  let assetAttempts = 0;
+  await assert.rejects(installWithRetries(async () => {
+    assetAttempts++;
+    throw new AggregateError([], "Errors during install Minecraft 1.21.1's assets");
+  }), /Errors during install Minecraft/);
+  assert.equal(assetAttempts, 1);
+
+  const cause = Object.assign(new Error('Connection reset'), { code: 'ECONNRESET', url: 'https://resources.download.minecraft.net/test' });
+  const failure = new Error('Installation failed', { cause: new AggregateError([cause]) });
+  assert.ok(errorDetails(failure).some(detail => detail.includes('ECONNRESET') && detail.includes('resources.download.minecraft.net')));
+});
+test('Minecraft asset recovery downloads only missing or corrupt objects and verifies SHA-1', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-assets-test-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const valid = Buffer.from('cached asset');
+  const missing = Buffer.from('download this asset');
+  const corrupt = Buffer.from('verified replacement');
+  const asset = bytes => ({ hash: createHash('sha1').update(bytes).digest('hex'), size: bytes.length });
+  const index = { objects: { valid: asset(valid), missing: asset(missing), corrupt: asset(corrupt) } };
+  const objectPath = item => path.join(root, 'assets', 'objects', item.hash.slice(0, 2), item.hash);
+  for (const item of Object.values(index.objects)) await fs.mkdir(path.dirname(objectPath(item)), { recursive: true });
+  await fs.writeFile(objectPath(index.objects.valid), valid);
+  await fs.writeFile(objectPath(index.objects.corrupt), Buffer.alloc(0));
+  const requested = [];
+  const byHash = new Map([[index.objects.missing.hash, missing], [index.objects.corrupt.hash, corrupt]]);
+  const repaired = await repairMissingAssets(root, index, () => {}, async url => {
+    const hash = new URL(url).pathname.split('/').pop();
+    requested.push(hash);
+    return new Response(byHash.get(hash));
+  });
+  assert.equal(repaired, 2);
+  assert.deepEqual(new Set(requested), new Set([index.objects.missing.hash, index.objects.corrupt.hash]));
+  assert.deepEqual(await fs.readFile(objectPath(index.objects.valid)), valid);
+  assert.deepEqual(await fs.readFile(objectPath(index.objects.missing)), missing);
+  assert.deepEqual(await fs.readFile(objectPath(index.objects.corrupt)), corrupt);
+  assert.equal(await repairMissingAssets(root, index, () => {}, async () => { throw new Error('Already valid objects must not be downloaded again.'); }), 0);
+});
+test('Minecraft asset recovery refuses a response with the wrong official hash', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-assets-test-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const expected = Buffer.from('expected');
+  const asset = { hash: createHash('sha1').update(expected).digest('hex'), size: expected.length };
+  await assert.rejects(repairMissingAssets(root, { objects: { test: asset } }, () => {}, async () => new Response('tampered')), /SHA-1/);
+  const target = path.join(root, 'assets', 'objects', asset.hash.slice(0, 2), asset.hash);
+  await assert.rejects(fs.stat(target), { code: 'ENOENT' });
 });
 test('Offline Minecraft session uses a deterministic UUID without official account', () => {
   const session = offlineSession('Steve');
