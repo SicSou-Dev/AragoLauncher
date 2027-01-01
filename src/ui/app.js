@@ -2,8 +2,8 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bridge = window.aragonite;
-  let state = null, logLines = [], toastTimer, activeView = 'home';
-  const labels = { home: 'Accueil', settings: 'Paramètres', logs: 'Journal' };
+  let state = null, logLines = [], toastTimer, activeView = 'home', skinViewer = null, currentSkin = null;
+  const labels = { home: 'Accueil', profile: 'Mon profil', settings: 'Paramètres', logs: 'Journal' };
   const phaseLabels = { idle: 'État du jeu', java: 'Java', game: 'Minecraft', loader: 'Modloader', mods: 'Modpack', launch: 'Démarrage', running: 'En jeu', error: 'Une erreur est survenue' };
   const overlayPhaseTitles = { java: 'Préparation de Java', game: 'Préparation de Minecraft', loader: 'Installation du modloader', mods: 'Synchronisation du modpack' };
   const overlayHints = [
@@ -17,7 +17,42 @@
   const cleanError = message => String(message).replace(/^Error invoking remote method '[^']+': Error: /, '');
   function toast(message) { setText('toast', cleanError(message)); $('toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('visible'), 5000); }
   function invoke(fn) { return Promise.resolve().then(fn).catch(error => toast(error.message || error)); }
-  function show(view) { activeView = view; document.querySelectorAll('.view').forEach(section => section.classList.toggle('active', section.id === view)); document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.view === view)); setText('page-title', labels[view]); }
+  function show(view) {
+    activeView = view; document.querySelectorAll('.view').forEach(section => section.classList.toggle('active', section.id === view)); document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.view === view)); setText('page-title', labels[view]);
+    if (view === 'profile') initializeSkinViewer();
+  }
+  function resizeSkinViewer() {
+    if (!skinViewer || activeView !== 'profile') return;
+    const stage = $('skin-viewer').parentElement;
+    skinViewer.width = Math.max(220, stage.clientWidth);
+    skinViewer.height = Math.max(320, stage.clientHeight);
+  }
+  function applySkin(skin) {
+    currentSkin = skin;
+    $('skin-empty').hidden = Boolean(skin);
+    $('skin-model').disabled = !skin;
+    $('skin-reset').disabled = !skin || Boolean(state.preview);
+    if (!skin) {
+      if (skinViewer) skinViewer.loadSkin(null);
+      setText('skin-status', 'Aucun skin personnalisé importé.');
+      return Promise.resolve();
+    }
+    if (!skinViewer) return Promise.resolve();
+    return skinViewer.loadSkin(skin.dataUrl, { model: $('skin-model').value }).then(() => {
+      setText('skin-status', `${skin.name} · ${skin.width} × ${skin.height} pixels`);
+    });
+  }
+  function initializeSkinViewer() {
+    if (!skinViewer) {
+      const library = window.skinview3d;
+      if (!library?.SkinViewer) { setText('skin-status', 'L’aperçu 3D du skin est indisponible.'); return; }
+      const stage = $('skin-viewer').parentElement;
+      skinViewer = new library.SkinViewer({ canvas: $('skin-viewer'), width: Math.max(220, stage.clientWidth), height: Math.max(320, stage.clientHeight), background: 0x101729, enableControls: true, zoom: 0.76 });
+      skinViewer.autoRotate = $('skin-auto-rotate').checked;
+    }
+    resizeSkinViewer();
+    if (currentSkin) applySkin(currentSkin).catch(error => setText('skin-status', error.message || 'Impossible de charger ce skin.'));
+  }
   function gameBusy() { return state && !['idle','error'].includes(state.game.phase); }
   function renderControls() {
     $('play-button').disabled = !state || gameBusy();
@@ -36,7 +71,8 @@
     setText('modpack-title', config.manifestConfigured ? 'Synchronisation auto' : mc.loader === 'vanilla' ? 'Vanilla' : 'Aucun modpack publié');
     setText('modpack-status', config.manifestConfigured ? 'Prêt à vérifier' : mc.loader === 'vanilla' ? '' : 'Non disponible');
     setText('modpack-detail', config.manifestConfigured ? 'Vérification et téléchargement automatiques avant chaque lancement.' : mc.loader === 'vanilla' ? 'Minecraft démarre sans modpack.' : 'Minecraft peut démarrer sans les mods Aragonite. Le serveur peut refuser la connexion.');
-    setText('launcher-version', 'v' + state.version); setText('update-title', 'Version ' + state.version);
+    setText('launcher-version', 'v' + state.version); setText('update-title', 'Version ' + state.version); setText('footer-version', state.version);
+    setText('profile-name', state.account?.name || state.settings.offlineUsername || 'Joueur');
     setText('notice', state.preview ? 'Aperçu de l’interface.' : state.issues.length ? `Configuration nécessaire : ${state.issues.join(', ')}.` : config.manifestConfigured ? 'Les fichiers du modpack seront vérifiés avant le lancement.' : 'Aucun modpack publié : Minecraft démarrera sans les mods Aragonite.');
     $('check-updates').disabled = !config.updateConfigured;
     renderControls();
@@ -105,7 +141,7 @@
     const numeric = Number.isFinite(progress.percent); setText('progress-value', numeric ? `${Math.max(0, Math.min(100, Math.round(progress.percent)))} %` : '—');
     $('progress-bar').style.width = numeric ? `${Math.max(0, Math.min(100, progress.percent))}%` : active ? '28%' : '0'; $('progress-bar').parentElement.classList.toggle('indeterminate', active && !numeric);
     if (progress.phase === 'mods') { setText('modpack-status', progress.percent === 100 ? 'Vérifié' : 'Synchronisation'); }
-    if (progress.phase === 'error') setText('notice', progress.detail); else if (!state.issues.length && progress.phase === 'idle') setText('notice', 'Les fichiers du modpack seront vérifiés avant le lancement.');
+    if (progress.phase === 'error') setText('notice', progress.detail); else if (!state.issues.length && progress.phase === 'idle') setText('notice', state.config.manifestConfigured ? 'Les fichiers du modpack seront vérifiés avant le lancement.' : 'Aucun modpack publié : Minecraft démarrera sans les mods Aragonite.');
     $('save-settings').disabled = gameBusy(); $('choose-java').disabled = gameBusy() || Boolean(state.preview); $('open-folder').disabled = Boolean(state.preview); $('reset-java').disabled = gameBusy(); renderControls();
     updateLaunchOverlay(progress);
   }
@@ -133,7 +169,12 @@
   $('launch-return').addEventListener('click', () => hideLaunchOverlay());
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlayMode !== 'hidden') hideLaunchOverlay(); });
   $('sync-mods').addEventListener('click', () => invoke(async () => { const result = await bridge.syncMods(); setText('modpack-status', 'À jour'); setText('modpack-detail', `${result.total} fichiers vérifiés, ${result.downloaded} téléchargés.`); toast('Modpack Aragonite à jour.'); }));
-  $('save-settings').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value }); renderSettings(); toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.'); }));
+  $('save-settings').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value }); renderSettings(); setText('profile-name', state.settings.offlineUsername); toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.'); }));
+  $('skin-import').addEventListener('click', () => invoke(async () => { const skin = await bridge.chooseSkin(); if (!skin) return; await applySkin(skin); toast('Skin importé et enregistré sur cet appareil.'); }));
+  $('skin-reset').addEventListener('click', () => invoke(async () => { await bridge.resetSkin(); await applySkin(null); }));
+  $('skin-model').addEventListener('change', () => invoke(() => applySkin(currentSkin)));
+  $('skin-auto-rotate').addEventListener('change', () => { if (skinViewer) skinViewer.autoRotate = $('skin-auto-rotate').checked; });
+  window.addEventListener('resize', resizeSkinViewer);
   $('choose-java').addEventListener('click', () => invoke(async () => { state.settings = await bridge.chooseJava(); renderSettings(); }));
   $('reset-java').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value, resetJava: true }); renderSettings(); toast('Java automatique activé.'); }));
   $('open-folder').addEventListener('click', () => invoke(() => bridge.openFolder()));
@@ -208,12 +249,12 @@
   async function init() {
     if (!bridge) {
       // Static preview only: no game actions or fabricated live statistics.
-      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, maxRamMb:8192, version:'0.6.4', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
+      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, account:{name:'Joueur'}, maxRamMb:8192, version:'0.6.5', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
       renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); for (const id of ['refresh','save-settings','choose-java','reset-java','open-folder','copy-log']) $(id).disabled = true; return;
     }
     bridge.onProgress(info => { if (state) renderProgress(info); });
     bridge.onLog(updateLogs); bridge.onUpdate(info => { if (state) renderUpdate(info); });
-    state = await bridge.state(); logLines = state.logs || []; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
+    state = await bridge.state(); logLines = state.logs || []; currentSkin = bridge.getSkin ? await bridge.getSkin() : null; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
     if (!state.preview && state.game && ['java','game','loader','mods','launch'].includes(state.game.phase)) { openLaunchOverlay(); updateLaunchOverlay(state.game); }
     await refreshServer(); setInterval(() => invoke(refreshServer), 30000);
   }

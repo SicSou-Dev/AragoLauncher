@@ -75,12 +75,13 @@
       <div class="nav-label">Menu</div>
       <nav class="navigation" aria-label="Navigation principale">
         <button class="nav-link active" data-view="home"><span class="nav-icon"><svg class="icon"><use href="#i-home"></use></svg></span><span>Accueil</span></button>
+        <button class="nav-link" data-view="profile"><span class="nav-icon"><svg class="icon"><use href="#i-user"></use></svg></span><span>Mon profil</span></button>
         <button class="nav-link" data-view="settings"><span class="nav-icon"><svg class="icon"><use href="#i-sliders"></use></svg></span><span>Paramètres</span></button>
         <button class="nav-link" data-view="logs"><span class="nav-icon"><svg class="icon"><use href="#i-logs"></use></svg></span><span>Journal</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="version-card">
-          <div><strong id="launcher-version">v0.6.3</strong><small>Windows · Electron</small></div>
+          <div><strong id="launcher-version">v0.6.5</strong><small>Windows · Electron</small></div>
           <span class="tiny-dot"></span>
         </div>
       </div>
@@ -142,9 +143,42 @@
           <article class="info-card">
             <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-refresh"></use></svg></span>
             <div class="card-head"><span class="icon-tile green"><svg class="icon"><use href="#i-refresh"></use></svg></span><span class="card-label">Launcher</span></div>
-            <div class="card-main" id="update-title">Version 0.6.3</div>
+            <div class="card-main" id="update-title">Version 0.6.5</div>
             <p id="update-detail">Canal de mise à jour non configuré.</p>
             <div class="card-bottom"><button class="text-action" id="check-updates">Vérifier les mises à jour</button><button class="outline full hidden" id="install-update">Installer la mise à jour</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="profile" class="view">
+        <div class="profile-layout">
+          <article class="settings-card skin-view-card">
+            <div class="card-heading"><span class="icon-tile violet"><svg class="icon"><use href="#i-user"></use></svg></span><div><h2>Aperçu du personnage</h2><p>Fais glisser le personnage pour le faire pivoter.</p></div></div>
+            <div class="skin-stage">
+              <canvas id="skin-viewer" aria-label="Aperçu 3D du skin Minecraft"></canvas>
+              <div id="skin-empty" class="skin-empty">Importe un skin pour afficher ton personnage.</div>
+            </div>
+            <div class="skin-view-controls">
+              <label for="skin-model">Modèle</label>
+              <select id="skin-model" class="text-input" disabled>
+                <option value="auto-detect">Détection automatique</option>
+                <option value="default">Bras classiques</option>
+                <option value="slim">Bras fins (Slim)</option>
+              </select>
+              <label class="skin-rotate-toggle"><input id="skin-auto-rotate" type="checkbox"> Rotation automatique</label>
+            </div>
+          </article>
+          <article class="settings-card profile-manage-card">
+            <div class="card-heading"><span class="icon-tile"><svg class="icon"><use href="#i-user"></use></svg></span><div><h2>Profil Minecraft</h2><p>Ton apparence dans le launcher</p></div></div>
+            <div class="profile-name-card"><span>PSEUDO DU PROFIL</span><strong id="profile-name">Joueur</strong><small>Pour le modifier, utilise le champ Pseudo Minecraft dans Paramètres.</small></div>
+            <div class="separator"></div>
+            <h3 class="sub-heading">Skin personnalisé</h3>
+            <p class="sub-copy">Importe un PNG Minecraft 64 × 64 ou 64 × 32. Le fichier est conservé sur cet appareil et n’est pas envoyé au serveur.</p>
+            <div class="profile-skin-actions">
+              <button id="skin-import" class="primary">Choisir un skin PNG</button>
+              <button id="skin-reset" class="outline" disabled>Retirer le skin</button>
+            </div>
+            <p id="skin-status" class="skin-status" role="status">Aucun skin personnalisé importé.</p>
           </article>
         </div>
       </section>
@@ -204,7 +238,7 @@
         </article>
       </section>
 
-      <footer><span>Aragonite Launcher · version 0.6.3</span><span>Non affilié à Mojang ou Microsoft.</span></footer>
+      <footer><span>Aragonite Launcher · version <span id="footer-version">0.6.5</span></span><span>Non affilié à Mojang ou Microsoft.</span></footer>
     </main>
   </div>
 
@@ -241,6 +275,7 @@
   </div>
 
   <div id="toast" class="toast" role="status"></div>
+  <script src="../../node_modules/skinview3d/bundles/skinview3d.bundle.js"></script>
   <script src="preview-bridge.js"></script>
   <script src="app.js"></script>
 </body>

@@ -11,6 +11,7 @@ const { safeRelative, validateManifest, syncManifest } = require('../src/service
 const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
 const { connectionArgs, safeVersion, configurationIssues } = require('../src/services/game.cjs');
 const { offlineSession } = require('../src/services/offline.cjs');
+const { inspectSkinPng, maxSkinBytes } = require('../src/services/skin.cjs');
 function item(filename, content) { const bytes = Buffer.from(content); return { path: filename, url: `https://example.test/${filename}`, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length }; }
 test('manifest: reject traversal, duplicate paths and insecure URLs', () => {
   assert.equal(safeRelative('mods/test.jar'), 'mods/test.jar');
@@ -80,6 +81,19 @@ test('Offline Minecraft session uses a deterministic UUID without official accou
   assert.equal(session.offline, true);
   assert.throws(() => offlineSession('nom invalide!'));
   assert.throws(() => offlineSession(''));
+});
+test('skin import accepts standard Minecraft PNG dimensions only', () => {
+  const skin = (width, height) => {
+    const bytes = Buffer.alloc(33);
+    Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(bytes);
+    bytes.writeUInt32BE(13, 8); bytes.write('IHDR', 12); bytes.writeUInt32BE(width, 16); bytes.writeUInt32BE(height, 20);
+    return bytes;
+  };
+  assert.deepEqual(inspectSkinPng(skin(64,64)), { width:64, height:64 });
+  assert.deepEqual(inspectSkinPng(skin(64,32)), { width:64, height:32 });
+  assert.throws(() => inspectSkinPng(skin(128,128)), /64/);
+  assert.throws(() => inspectSkinPng(Buffer.from('not png')), /PNG/);
+  assert.throws(() => inspectSkinPng(Buffer.alloc(maxSkinBytes + 1)), /PNG/);
 });
 test('GitHub release manifest stages flat, collision-resistant assets', async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-github-test-')); t.after(() => fs.rm(root,{recursive:true,force:true}));

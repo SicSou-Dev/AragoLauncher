@@ -1,13 +1,15 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, nativeImage } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+const crypto = require('node:crypto');
 const { offlineSession } = require('./services/offline.cjs');
 const { pingServer } = require('./services/server.cjs');
 const { prepareGame, launchGame, configurationIssues } = require('./services/game.cjs');
 const { httpsUrl, loadManifest, syncManifest } = require('./services/manifest.cjs');
+const { inspectSkinPng, maxSkinBytes } = require('./services/skin.cjs');
 
-let win, config, settings, dataDir, gameDir, settingsFile, child, busy = false, autoUpdater;
+let win, config, settings, dataDir, gameDir, settingsFile, skinFile, child, busy = false, autoUpdater;
 let updaterState = { state: 'disabled', detail: 'Canal de mise à jour non configuré' };
 let gameState = { phase: 'idle', detail: 'Prêt', percent: null };
 const logs = [];
@@ -16,6 +18,13 @@ function send(channel, payload) { if (win && !win.isDestroyed()) win.webContents
 function progress(payload) { gameState = payload; send('game:progress', payload); }
 function updateState(payload) { updaterState = payload; send('update:state', payload); }
 function log(message) { const line = String(message).slice(0, 10000); logs.push(line); if (logs.length > 300) logs.shift(); send('game:log', line); }
+function validateSkinImage(bytes) {
+  const dimensions = inspectSkinPng(bytes);
+  const image = nativeImage.createFromBuffer(bytes);
+  const decoded = image.getSize();
+  if (image.isEmpty() || decoded.width !== dimensions.width || decoded.height !== dimensions.height) throw new Error('Le fichier PNG du skin est illisible ou endommagé.');
+  return dimensions;
+}
 async function loadConfig() {
   const raw = JSON.parse(await fs.readFile(path.join(__dirname, '../config/aragonite.json'), 'utf8'));
   raw.server ||= {}; raw.minecraft ||= {}; raw.brand ||= {};
@@ -46,7 +55,7 @@ function publicConfig() {
 function configIssues() { return configurationIssues(config); }
 async function saveSettings() { const tmp = `${settingsFile}.tmp`; await fs.writeFile(tmp, JSON.stringify(settings, null, 2)); await fs.rename(tmp, settingsFile); }
 async function setup() {
-  config = await loadConfig(); dataDir = app.getPath('userData'); gameDir = path.join(dataDir, 'instance'); settingsFile = path.join(dataDir, 'settings.json');
+  config = await loadConfig(); dataDir = app.getPath('userData'); gameDir = path.join(dataDir, 'instance'); settingsFile = path.join(dataDir, 'settings.json'); skinFile = path.join(dataDir, 'skin.png');
   await fs.mkdir(dataDir, { recursive: true });
   let saved = {}; try { saved = JSON.parse(await fs.readFile(settingsFile, 'utf8')); } catch {}
   settings = { ramMb: Math.min(maxRamMb, Math.max(1024, Number(saved.ramMb) || 4096)), javaPath: typeof saved.javaPath === 'string' ? saved.javaPath : '', closeOnLaunch: Boolean(saved.closeOnLaunch), offlineUsername: /^[A-Za-z0-9_]{1,16}$/.test(saved.offlineUsername || '') ? saved.offlineUsername : defaultOfflineName() };
@@ -71,6 +80,32 @@ function registerIPC() {
     if (busy || child) throw new Error('Ferme le jeu avant de changer Java.');
     const selection = await dialog.showOpenDialog(win, { title: 'Sélectionner l’exécutable Java', properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : undefined });
     if (!selection.canceled) { settings.javaPath = selection.filePaths[0]; await saveSettings(); } return settings;
+  });
+  handle('profile:skin:get', async () => {
+    try {
+      const stat = await fs.stat(skinFile);
+      if (stat.size > maxSkinBytes) throw new Error('Le skin enregistré dépasse la limite de 1 Mo.');
+      const bytes = await fs.readFile(skinFile);
+      return { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, name: 'skin.png', ...validateSkinImage(bytes) };
+    } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  });
+  handle('profile:skin:choose', async () => {
+    if (busy || child) throw new Error('Ferme Minecraft avant de changer de skin.');
+    const selection = await dialog.showOpenDialog(win, { title: 'Sélectionner un skin Minecraft', properties: ['openFile'], filters: [{ name: 'Skin PNG', extensions: ['png'] }] });
+    if (selection.canceled) return null;
+    const selectedFile = selection.filePaths[0];
+    const stat = await fs.stat(selectedFile);
+    if (stat.size > maxSkinBytes) throw new Error('Le fichier du skin dépasse la limite de 1 Mo.');
+    const bytes = await fs.readFile(selectedFile);
+    const dimensions = validateSkinImage(bytes);
+    const temporaryFile = `${skinFile}.${crypto.randomUUID()}.tmp`;
+    try { await fs.writeFile(temporaryFile, bytes, { flag: 'wx' }); await fs.rename(temporaryFile, skinFile); }
+    finally { await fs.rm(temporaryFile, { force: true }); }
+    return { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, name: path.basename(selectedFile), ...dimensions };
+  });
+  handle('profile:skin:reset', async () => {
+    if (busy || child) throw new Error('Ferme Minecraft avant de changer de skin.');
+    await fs.rm(skinFile, { force: true });
   });
   handle('app:folder', async () => { await fs.mkdir(gameDir, { recursive: true }); const err = await shell.openPath(gameDir); if (err) throw new Error(err); });
   handle('mods:sync', async () => {

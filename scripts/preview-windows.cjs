@@ -11,7 +11,7 @@ const ui = path.join(root, 'src', 'ui');
 const config = require('../config/aragonite.json');
 const pkg = require('../package.json');
 const maxRamMb = Math.max(1024, Math.floor(os.totalmem() / 1024 / 1024 * .75 / 512) * 512);
-const types = { '/': ['index.html', 'text/html; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/preview-bridge.js': ['preview-bridge.js', 'text/javascript; charset=utf-8'], '/hero-image.png': ['hero-image.png', 'image/png'] };
+const types = { '/': ['index.html', 'text/html; charset=utf-8'], '/styles.css': ['styles.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/preview-bridge.js': ['preview-bridge.js', 'text/javascript; charset=utf-8'], '/hero-image.png': ['hero-image.png', 'image/png'], '/node_modules/skinview3d/bundles/skinview3d.bundle.js': ['../../node_modules/skinview3d/bundles/skinview3d.bundle.js', 'text/javascript; charset=utf-8'] };
 
 function sendJson(res, data) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(data)); }
 function previewState() {
@@ -20,7 +20,6 @@ function previewState() {
   if (!server.host) issues.push('adresse du serveur');
   if (!minecraft.version) issues.push('version Minecraft');
   if (minecraft.loader !== 'vanilla' && !minecraft.loaderVersion) issues.push('version du modloader');
-  if (minecraft.loader !== 'vanilla' && !config.manifestUrl) issues.push('manifeste des mods');
   return { preview: true, config: { brand, server, minecraft, manifestConfigured: false, updateConfigured: false }, settings: { ramMb: Math.min(4096, maxRamMb), javaPath: '', closeOnLaunch: false, offlineUsername: 'Joueur' }, account: { name: 'Joueur', offline: true }, version: pkg.version, game: { phase: 'idle', detail: 'Aperçu interactif du launcher', percent: null }, updater: { state: 'disabled', detail: 'Mises à jour disponibles dans l’application complète' }, maxRamMb, issues, logs: [] };
 }
 const server = http.createServer(async (req, res) => {
