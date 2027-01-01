@@ -9,7 +9,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { safeRelative, validateManifest, syncManifest } = require('../src/services/manifest.cjs');
 const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
-const { connectionArgs, safeVersion, configurationIssues } = require('../src/services/game.cjs');
+const { connectionArgs, safeVersion, configurationIssues, errorDetails, installWithRetries } = require('../src/services/game.cjs');
 const { offlineSession } = require('../src/services/offline.cjs');
 const { inspectSkinPng, maxSkinBytes } = require('../src/services/skin.cjs');
 const { fetchAccountSkin } = require('../src/services/skin-profile.cjs');
@@ -73,6 +73,25 @@ test('NeoForge can launch without a modpack manifest', () => {
   const config = { server: { host:'play.aragonite.fr' }, minecraft: { version:'1.21.1', loader:'neoforge', loaderVersion:'21.1.218' } };
   assert.deepEqual(configurationIssues(config), []);
   assert.deepEqual(configurationIssues({ ...config, minecraft: { ...config.minecraft, loaderVersion:'' } }), ['version du modloader']);
+});
+test('Minecraft downloads retry aggregate network failures and preserve their underlying detail', async () => {
+  let attempts = 0, retries = 0;
+  const result = await installWithRetries(async () => {
+    attempts++;
+    if (attempts === 1) {
+      const cause = Object.assign(new Error('HTTP 503'), { urls: ['https://resources.download.minecraft.net/test'] });
+      const error = new AggregateError([cause], 'Multiple errors occurred during download process');
+      error.name = 'DownloadAggregateError';
+      throw error;
+    }
+    return 'installed';
+  }, () => { retries++; });
+  assert.equal(result, 'installed');
+  assert.equal(attempts, 2);
+  assert.equal(retries, 1);
+
+  const failure = new Error('Installation failed', { cause: new AggregateError([new Error('HTTP 503')]) });
+  assert.ok(errorDetails(failure).some(detail => detail.includes('HTTP 503')));
 });
 test('Offline Minecraft session uses a deterministic UUID without official account', () => {
   const session = offlineSession('Steve');

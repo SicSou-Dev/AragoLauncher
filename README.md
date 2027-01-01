@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.6`) doit correspondre au tag `v0.6.6`.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.7`) doit correspondre au tag `v0.6.7`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -123,6 +123,10 @@ Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité v
 
 ### Version 0.6.6 — skin public du compte
 - Recherche et aperçu automatiques du skin public Mojang correspondant au pseudo Minecraft, avec import local facultatif en remplacement.
+
+### Version 0.6.7 — téléchargements Minecraft plus fiables
+- Réduction des téléchargements simultanés des fichiers du jeu et nouvelle tentative automatique en cas d’échec agrégé.
+- Les erreurs détaillées de téléchargement sont maintenant consignées dans le journal du launcher.
 
 ### Version 0.6.4 — démarrage sans manifeste de mods
 - Le profil NeoForge peut démarrer lorsque le modpack n’est pas encore publié; l’interface indique que le jeu sera lancé sans les mods Aragonite.

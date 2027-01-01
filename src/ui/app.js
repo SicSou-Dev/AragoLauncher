@@ -279,7 +279,7 @@
   async function init() {
     if (!bridge) {
       // Static preview only: no game actions or fabricated live statistics.
-      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, account:{name:'Joueur'}, maxRamMb:8192, version:'0.6.6', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
+      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, account:{name:'Joueur'}, maxRamMb:8192, version:'0.6.7', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
       renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); for (const id of ['refresh','save-settings','choose-java','reset-java','open-folder','copy-log']) $(id).disabled = true; return;
     }
     bridge.onProgress(info => { if (state) renderProgress(info); });

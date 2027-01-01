@@ -5,7 +5,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { offlineSession } = require('./services/offline.cjs');
 const { pingServer } = require('./services/server.cjs');
-const { prepareGame, launchGame, configurationIssues } = require('./services/game.cjs');
+const { prepareGame, launchGame, configurationIssues, errorDetails } = require('./services/game.cjs');
 const { httpsUrl, loadManifest, syncManifest } = require('./services/manifest.cjs');
 const { inspectSkinPng, maxSkinBytes } = require('./services/skin.cjs');
 const { fetchAccountSkin } = require('./services/skin-profile.cjs');
@@ -142,7 +142,11 @@ function registerIPC() {
       } });
       progress({ phase: 'running', detail: 'Minecraft est lancé', percent: 100 });
       if (settings.closeOnLaunch && win) win.hide();
-    } catch (error) { progress({ phase: 'error', detail: error.message, percent: null }); log(`Erreur : ${error.message}`); throw error; }
+    } catch (error) {
+      progress({ phase: 'error', detail: error.message, percent: null });
+      for (const detail of errorDetails(error)) log(`Erreur de téléchargement : ${detail}`);
+      throw error;
+    }
     finally { busy = false; }
   });
   handle('update:check', async () => { if (!autoUpdater) return updaterState; await autoUpdater.checkForUpdates(); return updaterState; });
