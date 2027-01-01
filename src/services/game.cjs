@@ -6,11 +6,18 @@ const fsSync = require('node:fs');
 const manifestUrl = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
 async function fetchJSON(url) { const result = await fetch(url, { signal: AbortSignal.timeout(30000) }); if (!result.ok) throw new Error(`Téléchargement impossible (${result.status}).`); return result.json(); }
 function safeVersion(value) { if (typeof value !== 'string' || !/^[a-zA-Z0-9._+-]{1,80}$/.test(value) || value === '.' || value === '..') throw new Error('Version Minecraft ou du modloader invalide.'); return value; }
+function configurationIssues(config) {
+  const issues = [];
+  if (!config.server?.host) issues.push('adresse du serveur');
+  if (!config.minecraft?.version) issues.push('version Minecraft');
+  if (config.minecraft?.loader !== 'vanilla' && !config.minecraft?.loaderVersion) issues.push('version du modloader');
+  return issues;
+}
 async function prepareGame({ config, settings, gameDir, dataDir, progress }) {
   const mc = config.minecraft;
   const version = safeVersion(mc.version);
   if (!['vanilla', 'forge', 'fabric', 'neoforge'].includes(mc.loader)) throw new Error('Modloader non pris en charge.');
-  if (mc.loader !== 'vanilla') { safeVersion(mc.loaderVersion); if (!config.manifestUrl) throw new Error('Manifeste des mods non configuré.'); }
+  if (mc.loader !== 'vanilla') safeVersion(mc.loaderVersion);
   await fs.mkdir(gameDir, { recursive: true });
   progress({ phase: 'game', detail: `Vérification de Minecraft ${version}`, percent: null });
   const list = await fetchJSON(manifestUrl); const meta = list.versions.find(item => item.id === version);
@@ -59,4 +66,4 @@ async function launchGame({ prepared, config, settings, gameDir, session, onExit
   child.once('close', code => finish(code));
   return child;
 }
-module.exports = { prepareGame, launchGame, safeVersion, connectionArgs };
+module.exports = { prepareGame, launchGame, safeVersion, connectionArgs, configurationIssues };

@@ -33,9 +33,11 @@
     const loader = mc.loader ? mc.loader[0].toUpperCase() + mc.loader.slice(1) : 'Vanilla';
     setText('loader-name', mc.version ? `${loader}${mc.loaderVersion ? ` ${mc.loaderVersion}` : ''}` : 'Version à configurer');
     setText('config-address', address); setText('config-version', mc.version || 'Non renseignée'); setText('config-loader', `${loader}${mc.loaderVersion ? ' ' + mc.loaderVersion : ''}`); setText('config-updates', config.updateConfigured ? 'Activées' : 'À configurer');
-    setText('modpack-title', config.manifestConfigured ? 'Synchronisation auto' : mc.version && mc.loader === 'vanilla' ? 'Vanilla' : 'À configurer'); setText('modpack-status', config.manifestConfigured ? 'Prêt à vérifier' : '');
+    setText('modpack-title', config.manifestConfigured ? 'Synchronisation auto' : mc.loader === 'vanilla' ? 'Vanilla' : 'Aucun modpack publié');
+    setText('modpack-status', config.manifestConfigured ? 'Prêt à vérifier' : mc.loader === 'vanilla' ? '' : 'Non disponible');
+    setText('modpack-detail', config.manifestConfigured ? 'Vérification et téléchargement automatiques avant chaque lancement.' : mc.loader === 'vanilla' ? 'Minecraft démarre sans modpack.' : 'Minecraft peut démarrer sans les mods Aragonite. Le serveur peut refuser la connexion.');
     setText('launcher-version', 'v' + state.version); setText('update-title', 'Version ' + state.version);
-    setText('notice', state.preview ? 'Aperçu de l’interface.' : state.issues.length ? `Configuration nécessaire : ${state.issues.join(', ')}.` : 'Les fichiers du modpack seront vérifiés avant le lancement.');
+    setText('notice', state.preview ? 'Aperçu de l’interface.' : state.issues.length ? `Configuration nécessaire : ${state.issues.join(', ')}.` : config.manifestConfigured ? 'Les fichiers du modpack seront vérifiés avant le lancement.' : 'Aucun modpack publié : Minecraft démarrera sans les mods Aragonite.');
     $('check-updates').disabled = !config.updateConfigured;
     renderControls();
   }
@@ -206,7 +208,7 @@
   async function init() {
     if (!bridge) {
       // Static preview only: no game actions or fabricated live statistics.
-      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, maxRamMb:8192, version:'0.6.3', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge','manifeste des mods'] };
+      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, maxRamMb:8192, version:'0.6.4', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
       renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); for (const id of ['refresh','save-settings','choose-java','reset-java','open-folder','copy-log']) $(id).disabled = true; return;
     }
     bridge.onProgress(info => { if (state) renderProgress(info); });

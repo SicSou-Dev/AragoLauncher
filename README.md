@@ -12,7 +12,7 @@ Le clic sur Jouer affiche une cinématique WPF intégrée : décor cristallin an
 
 ### Jouer sous Windows
 
-Le profil de test est Minecraft **1.21.1** + **NeoForge 21.1.218**. Le bouton Jouer télécharge et vérifie Java 21 64 bits, le client et les bibliothèques officiels de Minecraft, l'installateur officiel de NeoForge et les ressources du jeu. L'installateur NeoForge est exécuté en arrière-plan. Le modpack est synchronisé si `manifestUrl` est renseigné. Une fois les fichiers prêts, le jeu est lancé directement via Java avec `--quickPlayMultiplayer play.aragonite.fr:25565`.
+Le profil de test est Minecraft **1.21.1** + **NeoForge 21.1.218**. Le bouton Jouer télécharge et vérifie Java 21 64 bits, le client et les bibliothèques officiels de Minecraft, l'installateur officiel de NeoForge et les ressources du jeu. L'installateur NeoForge est exécuté en arrière-plan. Le modpack est synchronisé si `manifestUrl` est renseigné; sans manifeste, le jeu démarre avec NeoForge mais sans les mods Aragonite, et le serveur peut refuser la connexion. Une fois les fichiers prêts, le jeu est lancé directement via Java avec `--quickPlayMultiplayer play.aragonite.fr:25565`.
 
 **Mode hors-ligne uniquement : aucun compte Microsoft n'est requis et aucune vérification Microsoft n'est effectuée.** Le launcher utilise un pseudo hors-ligne modifiable dans **Mon profil** (1 à 16 caractères : lettres, chiffres ou `_`) et calcule l'UUID hors-ligne standard (`OfflinePlayer:<pseudo>`). Les variables `--username`, `--uuid`, `--accessToken 0` et `--userType legacy` sont transmises à Java. Il permet de lancer le jeu et de rejoindre un serveur configuré en mode hors-ligne ou hors connexion ; un serveur en `online-mode=true` refusera la connexion.
 
@@ -56,7 +56,7 @@ Modifier `config/aragonite.json` **avant de publier** le launcher :
 | `discordAssetKey` | Clé de l'image Rich Presence (`aragolauncher-discord` par défaut) |
 | `brand` | Identité graphique provisoire, à remplacer avec les couleurs et logo officiels |
 
-Le profil de test Windows peut démarrer sans manifeste. Pour la production, renseigner la version exacte, le modpack et la destination. Le bouton « Vérifier les mods » permet de synchroniser le modpack indépendamment d'un compte dès que le manifeste est publié. Les valeurs d'exemple ne sont pas un serveur de démonstration ni de faux chiffres.
+Le profil de test Windows peut démarrer sans manifeste. Pour la production, publier le modpack puis renseigner son URL exacte dans `manifestUrl`. Le bouton « Vérifier les mods » permet de synchroniser le modpack indépendamment d'un compte dès que le manifeste est publié. Les valeurs d'exemple ne sont pas un serveur de démonstration ni de faux chiffres.
 
 ## Publier le modpack sur GitHub Releases
 
@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.3`) doit correspondre au tag `v0.6.3`.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.4`) doit correspondre au tag `v0.6.4`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -117,6 +117,9 @@ Le launcher interroge automatiquement son canal de mise à jour au démarrage pu
 ## État de cette version
 
 Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité visuelle officielle et les dépôts GitHub restent à fournir. Les tests locaux vérifient les mécanismes indépendants du serveur. Le lancement complet et les installateurs doivent être testés sur les trois systèmes après installation des dépendances et configuration définitive.
+
+### Version 0.6.4 — démarrage sans manifeste de mods
+- Le profil NeoForge peut démarrer lorsque le modpack n’est pas encore publié; l’interface indique que le jeu sera lancé sans les mods Aragonite.
 
 ### Version 0.6.3 — icône Windows
 - Icône Aragonite intégrée à l’application, à l’installateur et au raccourci de bureau Windows.

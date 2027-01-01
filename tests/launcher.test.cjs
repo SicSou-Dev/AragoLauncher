@@ -9,7 +9,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { safeRelative, validateManifest, syncManifest } = require('../src/services/manifest.cjs');
 const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
-const { connectionArgs, safeVersion } = require('../src/services/game.cjs');
+const { connectionArgs, safeVersion, configurationIssues } = require('../src/services/game.cjs');
 const { offlineSession } = require('../src/services/offline.cjs');
 function item(filename, content) { const bytes = Buffer.from(content); return { path: filename, url: `https://example.test/${filename}`, sha256: createHash('sha256').update(bytes).digest('hex'), size: bytes.length }; }
 test('manifest: reject traversal, duplicate paths and insecure URLs', () => {
@@ -66,6 +66,11 @@ test('Direct connection options use Quick Play for recent Minecraft versions', (
   assert.deepEqual(connectionArgs('1.21.1',server), { extraMCArgs:['--quickPlayMultiplayer','play.aragonite.fr:25565'] });
   assert.deepEqual(connectionArgs('1.19.4',server), {server:{ip:server.host,port:25565}});
   assert.throws(() => safeVersion('../bad'));
+});
+test('NeoForge can launch without a modpack manifest', () => {
+  const config = { server: { host:'play.aragonite.fr' }, minecraft: { version:'1.21.1', loader:'neoforge', loaderVersion:'21.1.218' } };
+  assert.deepEqual(configurationIssues(config), []);
+  assert.deepEqual(configurationIssues({ ...config, minecraft: { ...config.minecraft, loaderVersion:'' } }), ['version du modloader']);
 });
 test('Offline Minecraft session uses a deterministic UUID without official account', () => {
   const session = offlineSession('Steve');

@@ -4,7 +4,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { offlineSession } = require('./services/offline.cjs');
 const { pingServer } = require('./services/server.cjs');
-const { prepareGame, launchGame } = require('./services/game.cjs');
+const { prepareGame, launchGame, configurationIssues } = require('./services/game.cjs');
 const { httpsUrl, loadManifest, syncManifest } = require('./services/manifest.cjs');
 
 let win, config, settings, dataDir, gameDir, settingsFile, child, busy = false, autoUpdater;
@@ -43,14 +43,7 @@ function offlineAccount() {
 function publicConfig() {
   return { brand: config.brand, server: config.server, minecraft: config.minecraft, manifestConfigured: Boolean(config.manifestUrl), updateConfigured: Boolean(config.updateUrl) };
 }
-function configIssues() {
-  const issues = [];
-  if (!config.server.host) issues.push('adresse du serveur');
-  if (!config.minecraft.version) issues.push('version Minecraft');
-  if (config.minecraft.loader !== 'vanilla' && !config.minecraft.loaderVersion) issues.push('version du modloader');
-  if (config.minecraft.loader !== 'vanilla' && !config.manifestUrl) issues.push('manifeste des mods');
-  return issues;
-}
+function configIssues() { return configurationIssues(config); }
 async function saveSettings() { const tmp = `${settingsFile}.tmp`; await fs.writeFile(tmp, JSON.stringify(settings, null, 2)); await fs.rename(tmp, settingsFile); }
 async function setup() {
   config = await loadConfig(); dataDir = app.getPath('userData'); gameDir = path.join(dataDir, 'instance'); settingsFile = path.join(dataDir, 'settings.json');
