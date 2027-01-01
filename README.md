@@ -16,7 +16,7 @@ Le profil de test est Minecraft **1.21.1** + **NeoForge 21.1.218**. Le bouton Jo
 
 **Mode hors-ligne uniquement : aucun compte Microsoft n'est requis et aucune vérification Microsoft n'est effectuée.** Le launcher utilise un pseudo hors-ligne modifiable dans **Mon profil** (1 à 16 caractères : lettres, chiffres ou `_`) et calcule l'UUID hors-ligne standard (`OfflinePlayer:<pseudo>`). Les variables `--username`, `--uuid`, `--accessToken 0` et `--userType legacy` sont transmises à Java. Il permet de lancer le jeu et de rejoindre un serveur configuré en mode hors-ligne ou hors connexion ; un serveur en `online-mode=true` refusera la connexion.
 
-Le launcher n'effectue aucune connexion à un compte Microsoft, Xbox ou Minecraft : pas d'OAuth, pas de jeton, pas de stockage de compte. Dans **Mon profil**, importe un skin PNG 64 × 64 ou 64 × 32, visualise-le en 3D, fais-le pivoter à la souris et choisis le modèle de bras. Le skin reste enregistré localement sur cet appareil et n'est jamais envoyé à Minecraft. L'instance est située dans `%LOCALAPPDATA%\AragoniteLauncher\instance`. Ni l'installation `.minecraft` habituelle ni d'éventuels profils tiers existants ne sont modifiés. Les fichiers Java et Minecraft sont obtenus auprès des sources de distribution officielles et contrôlés par empreinte.
+Le launcher n'effectue aucune connexion à un compte Microsoft, Xbox ou Minecraft : pas d'OAuth, pas de jeton, pas de stockage de compte. Dans **Mon profil**, il recherche le skin public associé au pseudo auprès des API Mojang (le pseudo leur est transmis, sans authentification) et l'affiche en 3D. Un skin PNG personnalisé peut remplacer cet aperçu; il reste enregistré localement sur cet appareil et n'est jamais envoyé à Minecraft. Cela ne connecte pas le compte et ne modifie pas le skin en jeu. L'instance est située dans `%LOCALAPPDATA%\AragoniteLauncher\instance`. Ni l'installation `.minecraft` habituelle ni d'éventuels profils tiers existants ne sont modifiés. Les fichiers Java et Minecraft sont obtenus auprès des sources de distribution officielles et contrôlés par empreinte.
 
 **Validation :** les tests locaux de fusion des métadonnées, des arguments, des chemins, de l'extraction d'archives et de la session hors-ligne passent. Le lancement réel hors-ligne avec Minecraft 1.21.1 + NeoForge 21.1.218 a été vérifié sur Windows.
 
@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.5`) doit correspondre au tag `v0.6.5`.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.6`) doit correspondre au tag `v0.6.6`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -120,6 +120,9 @@ Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité v
 
 ### Version 0.6.5 — profil et aperçu des skins
 - Ajout de **Mon profil** avec import local de skin PNG, aperçu 3D rotatif, sélection du modèle de bras et suppression du skin importé.
+
+### Version 0.6.6 — skin public du compte
+- Recherche et aperçu automatiques du skin public Mojang correspondant au pseudo Minecraft, avec import local facultatif en remplacement.
 
 ### Version 0.6.4 — démarrage sans manifeste de mods
 - Le profil NeoForge peut démarrer lorsque le modpack n’est pas encore publié; l’interface indique que le jeu sera lancé sans les mods Aragonite.

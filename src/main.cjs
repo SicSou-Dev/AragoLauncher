@@ -8,6 +8,7 @@ const { pingServer } = require('./services/server.cjs');
 const { prepareGame, launchGame, configurationIssues } = require('./services/game.cjs');
 const { httpsUrl, loadManifest, syncManifest } = require('./services/manifest.cjs');
 const { inspectSkinPng, maxSkinBytes } = require('./services/skin.cjs');
+const { fetchAccountSkin } = require('./services/skin-profile.cjs');
 
 let win, config, settings, dataDir, gameDir, settingsFile, skinFile, child, busy = false, autoUpdater;
 let updaterState = { state: 'disabled', detail: 'Canal de mise à jour non configuré' };
@@ -88,6 +89,11 @@ function registerIPC() {
       const bytes = await fs.readFile(skinFile);
       return { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, name: 'skin.png', ...validateSkinImage(bytes) };
     } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  });
+  handle('profile:skin:account', async () => {
+    const bytes = await fetchAccountSkin(settings.offlineUsername);
+    if (!bytes) return null;
+    return { dataUrl: `data:image/png;base64,${bytes.toString('base64')}`, name: `Skin du compte ${settings.offlineUsername}`, ...validateSkinImage(bytes) };
   });
   handle('profile:skin:choose', async () => {
     if (busy || child) throw new Error('Ferme Minecraft avant de changer de skin.');

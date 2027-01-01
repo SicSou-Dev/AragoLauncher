@@ -81,7 +81,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="version-card">
-          <div><strong id="launcher-version">v0.6.5</strong><small>Windows · Electron</small></div>
+          <div><strong id="launcher-version">v0.6.6</strong><small>Windows · Electron</small></div>
           <span class="tiny-dot"></span>
         </div>
       </div>
@@ -143,7 +143,7 @@
           <article class="info-card">
             <span class="watermark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-refresh"></use></svg></span>
             <div class="card-head"><span class="icon-tile green"><svg class="icon"><use href="#i-refresh"></use></svg></span><span class="card-label">Launcher</span></div>
-            <div class="card-main" id="update-title">Version 0.6.5</div>
+            <div class="card-main" id="update-title">Version 0.6.6</div>
             <p id="update-detail">Canal de mise à jour non configuré.</p>
             <div class="card-bottom"><button class="text-action" id="check-updates">Vérifier les mises à jour</button><button class="outline full hidden" id="install-update">Installer la mise à jour</button></div>
           </article>
@@ -156,7 +156,7 @@
             <div class="card-heading"><span class="icon-tile violet"><svg class="icon"><use href="#i-user"></use></svg></span><div><h2>Aperçu du personnage</h2><p>Fais glisser le personnage pour le faire pivoter.</p></div></div>
             <div class="skin-stage">
               <canvas id="skin-viewer" aria-label="Aperçu 3D du skin Minecraft"></canvas>
-              <div id="skin-empty" class="skin-empty">Importe un skin pour afficher ton personnage.</div>
+              <div id="skin-empty" class="skin-empty">Le skin public associé au pseudo s’affichera ici s’il existe.</div>
             </div>
             <div class="skin-view-controls">
               <label for="skin-model">Modèle</label>
@@ -172,13 +172,13 @@
             <div class="card-heading"><span class="icon-tile"><svg class="icon"><use href="#i-user"></use></svg></span><div><h2>Profil Minecraft</h2><p>Ton apparence dans le launcher</p></div></div>
             <div class="profile-name-card"><span>PSEUDO DU PROFIL</span><strong id="profile-name">Joueur</strong><small>Pour le modifier, utilise le champ Pseudo Minecraft dans Paramètres.</small></div>
             <div class="separator"></div>
-            <h3 class="sub-heading">Skin personnalisé</h3>
-            <p class="sub-copy">Importe un PNG Minecraft 64 × 64 ou 64 × 32. Le fichier est conservé sur cet appareil et n’est pas envoyé au serveur.</p>
+            <h3 class="sub-heading">Skin du compte</h3>
+            <p class="sub-copy">Le skin public du pseudo Minecraft est recherché automatiquement. La recherche envoie le pseudo à Mojang, sans connecter de compte. Tu peux aussi importer un PNG 64 × 64 ou 64 × 32 pour remplacer cet aperçu; ce fichier reste sur cet appareil.</p>
             <div class="profile-skin-actions">
               <button id="skin-import" class="primary">Choisir un skin PNG</button>
-              <button id="skin-reset" class="outline" disabled>Retirer le skin</button>
+              <button id="skin-reset" class="outline" disabled>Retirer le skin importé</button>
             </div>
-            <p id="skin-status" class="skin-status" role="status">Aucun skin personnalisé importé.</p>
+            <p id="skin-status" class="skin-status" role="status">Le skin public sera recherché à l’ouverture du profil.</p>
           </article>
         </div>
       </section>
@@ -238,7 +238,7 @@
         </article>
       </section>
 
-      <footer><span>Aragonite Launcher · version <span id="footer-version">0.6.5</span></span><span>Non affilié à Mojang ou Microsoft.</span></footer>
+      <footer><span>Aragonite Launcher · version <span id="footer-version">0.6.6</span></span><span>Non affilié à Mojang ou Microsoft.</span></footer>
     </main>
   </div>
 

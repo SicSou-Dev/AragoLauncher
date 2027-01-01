@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const bridge = window.aragonite;
-  let state = null, logLines = [], toastTimer, activeView = 'home', skinViewer = null, currentSkin = null;
+  let state = null, logLines = [], toastTimer, activeView = 'home', skinViewer = null, currentSkin = null, customSkin = null, skinLookupName = '';
   const labels = { home: 'Accueil', profile: 'Mon profil', settings: 'Paramètres', logs: 'Journal' };
   const phaseLabels = { idle: 'État du jeu', java: 'Java', game: 'Minecraft', loader: 'Modloader', mods: 'Modpack', launch: 'Démarrage', running: 'En jeu', error: 'Une erreur est survenue' };
   const overlayPhaseTitles = { java: 'Préparation de Java', game: 'Préparation de Minecraft', loader: 'Installation du modloader', mods: 'Synchronisation du modpack' };
@@ -19,7 +19,7 @@
   function invoke(fn) { return Promise.resolve().then(fn).catch(error => toast(error.message || error)); }
   function show(view) {
     activeView = view; document.querySelectorAll('.view').forEach(section => section.classList.toggle('active', section.id === view)); document.querySelectorAll('.nav-link').forEach(button => button.classList.toggle('active', button.dataset.view === view)); setText('page-title', labels[view]);
-    if (view === 'profile') initializeSkinViewer();
+    if (view === 'profile') { initializeSkinViewer(); loadProfileSkin().catch(error => setText('skin-status', error.message || 'Impossible de charger ce skin.')); }
   }
   function resizeSkinViewer() {
     if (!skinViewer || activeView !== 'profile') return;
@@ -31,10 +31,10 @@
     currentSkin = skin;
     $('skin-empty').hidden = Boolean(skin);
     $('skin-model').disabled = !skin;
-    $('skin-reset').disabled = !skin || Boolean(state.preview);
+    $('skin-reset').disabled = !customSkin || Boolean(state.preview);
     if (!skin) {
       if (skinViewer) skinViewer.loadSkin(null);
-      setText('skin-status', 'Aucun skin personnalisé importé.');
+      setText('skin-status', 'Aucun skin chargé.');
       return Promise.resolve();
     }
     if (!skinViewer) return Promise.resolve();
@@ -52,6 +52,30 @@
     }
     resizeSkinViewer();
     if (currentSkin) applySkin(currentSkin).catch(error => setText('skin-status', error.message || 'Impossible de charger ce skin.'));
+  }
+  async function loadProfileSkin() {
+    if (customSkin) { if (currentSkin !== customSkin) await applySkin(customSkin); return; }
+    if (state.preview) { setText('skin-status', 'La recherche du skin public est disponible dans le launcher installé.'); return; }
+    const username = state.settings.offlineUsername;
+    const lookupName = username.toLowerCase();
+    if (skinLookupName === lookupName) return;
+    skinLookupName = lookupName;
+    setText('skin-status', `Recherche du skin public associé à ${username}…`);
+    try {
+      const skin = bridge.getAccountSkin ? await bridge.getAccountSkin() : null;
+      if (state.settings.offlineUsername !== username || customSkin) return;
+      if (!skin) {
+        await applySkin(null);
+        setText('skin-status', `Aucun skin Minecraft public trouvé pour ${username}.`);
+        return;
+      }
+      await applySkin(skin);
+      setText('skin-status', `Skin public associé à ${username} · ${skin.width} × ${skin.height} pixels`);
+    } catch (error) {
+      if (state.settings.offlineUsername !== username || customSkin) return;
+      skinLookupName = '';
+      setText('skin-status', `Impossible de charger le skin du compte : ${cleanError(error.message || error)}`);
+    }
   }
   function gameBusy() { return state && !['idle','error'].includes(state.game.phase); }
   function renderControls() {
@@ -169,9 +193,15 @@
   $('launch-return').addEventListener('click', () => hideLaunchOverlay());
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlayMode !== 'hidden') hideLaunchOverlay(); });
   $('sync-mods').addEventListener('click', () => invoke(async () => { const result = await bridge.syncMods(); setText('modpack-status', 'À jour'); setText('modpack-detail', `${result.total} fichiers vérifiés, ${result.downloaded} téléchargés.`); toast('Modpack Aragonite à jour.'); }));
-  $('save-settings').addEventListener('click', () => invoke(async () => { state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value }); renderSettings(); setText('profile-name', state.settings.offlineUsername); toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.'); }));
-  $('skin-import').addEventListener('click', () => invoke(async () => { const skin = await bridge.chooseSkin(); if (!skin) return; await applySkin(skin); toast('Skin importé et enregistré sur cet appareil.'); }));
-  $('skin-reset').addEventListener('click', () => invoke(async () => { await bridge.resetSkin(); await applySkin(null); }));
+  $('save-settings').addEventListener('click', () => invoke(async () => {
+    const previousUsername = state.settings.offlineUsername;
+    state.settings = await bridge.saveSettings({ ramMb: Number($('ram').value), closeOnLaunch: $('close-on-launch').checked, offlineUsername: $('offline-name').value });
+    renderSettings(); setText('profile-name', state.settings.offlineUsername);
+    if (previousUsername !== state.settings.offlineUsername && !customSkin) { skinLookupName = ''; currentSkin = null; if (activeView === 'profile') await loadProfileSkin(); }
+    toast(state.preview ? 'Paramètres d’aperçu enregistrés pour cette session.' : 'Paramètres enregistrés.');
+  }));
+  $('skin-import').addEventListener('click', () => invoke(async () => { const skin = await bridge.chooseSkin(); if (!skin) return; customSkin = skin; await applySkin(skin); toast('Skin importé et enregistré sur cet appareil.'); }));
+  $('skin-reset').addEventListener('click', () => invoke(async () => { await bridge.resetSkin(); customSkin = null; currentSkin = null; skinLookupName = ''; await loadProfileSkin(); }));
   $('skin-model').addEventListener('change', () => invoke(() => applySkin(currentSkin)));
   $('skin-auto-rotate').addEventListener('change', () => { if (skinViewer) skinViewer.autoRotate = $('skin-auto-rotate').checked; });
   window.addEventListener('resize', resizeSkinViewer);
@@ -249,12 +279,12 @@
   async function init() {
     if (!bridge) {
       // Static preview only: no game actions or fabricated live statistics.
-      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, account:{name:'Joueur'}, maxRamMb:8192, version:'0.6.5', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
+      state = { config: { brand: {name:'Aragonite'}, server: {host:'play.aragonite.fr',port:25565}, minecraft:{loader:'neoforge'}, manifestConfigured:false, updateConfigured:false }, settings:{ramMb:4096,javaPath:'',closeOnLaunch:false,offlineUsername:'Joueur'}, account:{name:'Joueur'}, maxRamMb:8192, version:'0.6.6', game:{phase:'idle',detail:'Aperçu de l’interface',percent:null}, updater:{state:'disabled',detail:'Aperçu statique'}, issues:['version Minecraft','version NeoForge'] };
       renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); for (const id of ['refresh','save-settings','choose-java','reset-java','open-folder','copy-log']) $(id).disabled = true; return;
     }
     bridge.onProgress(info => { if (state) renderProgress(info); });
     bridge.onLog(updateLogs); bridge.onUpdate(info => { if (state) renderUpdate(info); });
-    state = await bridge.state(); logLines = state.logs || []; currentSkin = bridge.getSkin ? await bridge.getSkin() : null; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
+    state = await bridge.state(); logLines = state.logs || []; customSkin = bridge.getSkin ? await bridge.getSkin() : null; currentSkin = customSkin; renderConfig(); renderSettings(); renderProgress(state.game); renderUpdate(state.updater); updateLogs();
     if (!state.preview && state.game && ['java','game','loader','mods','launch'].includes(state.game.phase)) { openLaunchOverlay(); updateLaunchOverlay(state.game); }
     await refreshServer(); setInterval(() => invoke(refreshServer), 30000);
   }

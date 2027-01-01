@@ -21,7 +21,7 @@ if (!window.aragonite && location.protocol === 'http:' && location.hostname === 
       },
       chooseJava: unavailable, openFolder: unavailable,
       play: unavailable, syncMods: unavailable, checkUpdates: unavailable, installUpdate: unavailable,
-      getSkin: async () => null, chooseSkin: unavailable, resetSkin: unavailable,
+      getSkin: async () => null, getAccountSkin: async () => null, chooseSkin: unavailable, resetSkin: unavailable,
       onProgress: noop, onLog: noop, onUpdate: noop
     };
   })();
