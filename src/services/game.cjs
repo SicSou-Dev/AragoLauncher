@@ -117,6 +117,56 @@ async function isAssetInstallFailure(error) {
   }
   return false;
 }
+function minecraftLibraryPath(gameDir, coordinate) {
+  const match = /^\[([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+):([A-Za-z0-9_.+-]+)(?::([A-Za-z0-9_.+-]+))?(?:@([A-Za-z0-9]+))?\]$/.exec(coordinate || '');
+  if (!match) throw new Error('Un artefact NeoForge requis est invalide.');
+  const [, group, artifact, version, classifier, extension = 'jar'] = match;
+  const groupParts = group.split('.');
+  if (groupParts.some(part => !part || part === '.' || part === '..')) throw new Error('Un groupe Maven NeoForge est invalide.');
+  const filename = `${artifact}-${version}${classifier ? `-${classifier}` : ''}.${extension}`;
+  return path.join(gameDir, 'libraries', ...groupParts, artifact, version, filename);
+}
+async function fileSha1OrEmpty(file) {
+  try {
+    const hash = crypto.createHash('sha1');
+    for await (const chunk of createReadStream(file)) hash.update(chunk);
+    return hash.digest('hex');
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+async function installNeoForgeWithRecovery(installer, version, gameDir, javaPath, progress = () => {}) {
+  try {
+    return await installer.installNeoForged('neoforge', version, gameDir, { java: javaPath });
+  } catch (error) {
+    if (!/Input file not found: .*client-.*-slim\.jar/i.test(error.message || '')) throw error;
+    const profilePath = path.join(gameDir, 'versions', `neoforge-${version}`, 'install_profile.json');
+    let profile;
+    try { profile = JSON.parse(await fs.readFile(profilePath, 'utf8')); }
+    catch (profileError) { throw new Error(`Le profil NeoForge à reprendre est illisible : ${profileError.message}`, { cause: error }); }
+    const splitter = profile.processors?.find(processor =>
+      processor.jar?.includes('jarsplitter') && processor.args?.includes('{MC_SLIM}') && processor.args?.includes('{MC_EXTRA}') &&
+      (!processor.sides || processor.sides.includes('client'))
+    );
+    if (!splitter || typeof installer.installByProfile !== 'function') throw error;
+    splitter.outputs = { ...splitter.outputs };
+    for (const key of ['MC_SLIM', 'MC_EXTRA']) {
+      const notation = profile.data?.[key]?.client;
+      const output = minecraftLibraryPath(gameDir, notation);
+      splitter.outputs[`{${key}}`] = await fileSha1OrEmpty(output);
+    }
+    progress({ phase: 'loader', detail: 'Reprise de la génération des fichiers NeoForge manquants', percent: null });
+    try { await installer.installByProfile(profile, gameDir, { java: javaPath }); }
+    catch (recoveryError) { throw new Error(`Impossible de générer les fichiers client NeoForge : ${recoveryError.message}`, { cause: error }); }
+    const versionId = safeVersion(profile.version);
+    for (const key of ['MC_SLIM', 'MC_EXTRA', 'MC_SRG']) {
+      const output = minecraftLibraryPath(gameDir, profile.data?.[key]?.client);
+      if (!await fileSha1OrEmpty(output)) throw new Error(`NeoForge n’a pas généré le fichier requis : ${path.basename(output)}`);
+    }
+    return versionId;
+  }
+}
 async function installWithRetries(runInstall, onRetry = () => {}) {
   const maxAttempts = 3;
   for (let attempt = 1; ; attempt++) {
@@ -183,7 +233,7 @@ async function prepareGame({ config, settings, gameDir, dataDir, progress }) {
     versionId = await installer.installForge({ version: mc.loaderVersion, mcversion: version }, gameDir, { java: javaPath });
   } else if (mc.loader === 'neoforge') {
     progress({ phase: 'loader', detail: `Installation de NeoForge ${mc.loaderVersion}`, percent: null });
-    versionId = await installer.installNeoForged('neoforge', mc.loaderVersion, gameDir, { java: javaPath });
+    versionId = await installNeoForgeWithRecovery(installer, mc.loaderVersion, gameDir, javaPath, progress);
   } else if (mc.loader === 'fabric') {
     progress({ phase: 'loader', detail: `Installation de Fabric ${mc.loaderVersion}`, percent: null });
     const profile = await fetchJSON(`https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(version)}/${encodeURIComponent(mc.loaderVersion)}/profile/json`);
@@ -221,4 +271,4 @@ async function launchGame({ prepared, config, settings, gameDir, session, onExit
   child.once('close', code => finish(code));
   return child;
 }
-module.exports = { prepareGame, launchGame, safeVersion, connectionArgs, configurationIssues, errorDetails, installWithRetries, repairMissingAssets };
+module.exports = { prepareGame, launchGame, safeVersion, connectionArgs, configurationIssues, errorDetails, installWithRetries, repairMissingAssets, installNeoForgeWithRecovery };

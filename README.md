@@ -100,7 +100,7 @@ npm run dist:mac
 npm run dist:linux
 ```
 
-Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.8`) doit correspondre au tag `v0.6.8`.
+Les cibles sont Windows NSIS `.exe`, macOS `.dmg` et `.zip`, Linux `.AppImage` (x64 et ARM64). Les fichiers sont générés sous `dist/`. Le workflow GitHub Actions `.github/workflows/release.yml` utilise un runner natif par système et publie les fichiers et métadonnées de mise à jour lors de la création d'un tag `v*`. Pour publier cette version, la version de `package.json` (`0.6.9`) doit correspondre au tag `v0.6.9`.
 
 Le launcher interroge automatiquement son canal de mise à jour au démarrage puis toutes les 30 minutes. Une version téléchargée peut être installée depuis l'interface ou lors de la fermeture. Pour macOS, les mises à jour automatiques demandent une signature valide et une distribution signée/notarisée; configurer les secrets Apple dans GitHub Actions. La signature Windows est également recommandée pour une distribution publique. Ne pas publier des installateurs non testés.
 
@@ -130,6 +130,9 @@ Le serveur n'étant pas encore prêt, sa version exacte, les mods, l'identité v
 
 ### Version 0.6.8 — réparation des ressources incomplètes
 - Si le téléchargement des ressources audio/visuelles échoue, le launcher vérifie le cache et retélécharge les fichiers manquants ou incomplets, avec vérification SHA-1.
+
+### Version 0.6.9 — reprise de l’installation NeoForge
+- Si l’installateur NeoForge saute le processeur Jarsplitter et échoue sur le fichier `slim.jar` manquant, le launcher reprend ce processeur et vérifie la génération des fichiers client requis.
 
 ### Version 0.6.4 — démarrage sans manifeste de mods
 - Le profil NeoForge peut démarrer lorsque le modpack n’est pas encore publié; l’interface indique que le jeu sera lancé sans les mods Aragonite.

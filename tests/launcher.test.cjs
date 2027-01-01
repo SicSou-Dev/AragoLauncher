@@ -9,7 +9,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { safeRelative, validateManifest, syncManifest } = require('../src/services/manifest.cjs');
 const { varint, readVarint, packet, pingServer } = require('../src/services/server.cjs');
-const { connectionArgs, safeVersion, configurationIssues, errorDetails, installWithRetries, repairMissingAssets } = require('../src/services/game.cjs');
+const { connectionArgs, safeVersion, configurationIssues, errorDetails, installWithRetries, repairMissingAssets, installNeoForgeWithRecovery } = require('../src/services/game.cjs');
 const { offlineSession } = require('../src/services/offline.cjs');
 const { inspectSkinPng, maxSkinBytes } = require('../src/services/skin.cjs');
 const { fetchAccountSkin } = require('../src/services/skin-profile.cjs');
@@ -73,6 +73,53 @@ test('NeoForge can launch without a modpack manifest', () => {
   const config = { server: { host:'play.aragonite.fr' }, minecraft: { version:'1.21.1', loader:'neoforge', loaderVersion:'21.1.218' } };
   assert.deepEqual(configurationIssues(config), []);
   assert.deepEqual(configurationIssues({ ...config, minecraft: { ...config.minecraft, loaderVersion:'' } }), ['version du modloader']);
+});
+test('NeoForge retries the client JAR splitter when its slim JAR was skipped', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aragonite-neoforge-test-')); t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const profile = {
+    version: 'neoforge-21.1.218',
+    data: {
+      MC_SLIM: { client: '[net.minecraft:client:1.21.1-20240808.144430:slim]' },
+      MC_EXTRA: { client: '[net.minecraft:client:1.21.1-20240808.144430:extra]' },
+      MC_SRG: { client: '[net.minecraft:client:1.21.1-20240808.144430:srg]' }
+    },
+    processors: [{
+      jar: 'net.neoforged:mergetool:1.0:jarsplitter',
+      args: ['--slim', '{MC_SLIM}', '--extra', '{MC_EXTRA}'],
+      sides: ['client']
+    }]
+  };
+  await fs.mkdir(path.join(root, 'versions', profile.version), { recursive: true });
+  await fs.writeFile(path.join(root, 'versions', profile.version, 'install_profile.json'), JSON.stringify(profile));
+  const generated = [];
+  const installer = {
+    installNeoForged: async () => { throw new Error('Input file not found: C:\\instance\\libraries\\net\\minecraft\\client\\client-1.21.1-slim.jar'); },
+    installByProfile: async (recoveredProfile, gameDir, options) => {
+      assert.equal(options.java, 'java.exe');
+      const step = recoveredProfile.processors[0];
+      assert.deepEqual(Object.keys(step.outputs).sort(), ['{MC_EXTRA}', '{MC_SLIM}']);
+      assert.equal(step.outputs['{MC_SLIM}'], '');
+      for (const [key, classifier] of [['MC_SLIM', 'slim'], ['MC_EXTRA', 'extra'], ['MC_SRG', 'srg']]) {
+        const output = path.join(gameDir, 'libraries', 'net', 'minecraft', 'client', '1.21.1-20240808.144430', `client-1.21.1-20240808.144430-${classifier}.jar`);
+        await fs.mkdir(path.dirname(output), { recursive: true });
+        await fs.writeFile(output, `${key} generated`);
+        generated.push(output);
+      }
+    }
+  };
+  const updates = [];
+  assert.equal(await installNeoForgeWithRecovery(installer, '21.1.218', root, 'java.exe', update => updates.push(update)), 'neoforge-21.1.218');
+  assert.equal(generated.length, 3);
+  assert.equal(updates[0].phase, 'loader');
+});
+test('NeoForge does not retry unrelated installation failures', async () => {
+  const failure = new Error('Network unavailable');
+  let retries = 0;
+  await assert.rejects(installNeoForgeWithRecovery({
+    installNeoForged: async () => { throw failure; },
+    installByProfile: async () => { retries++; }
+  }, '21.1.218', os.tmpdir(), 'java.exe'), error => error === failure);
+  assert.equal(retries, 0);
 });
 test('Minecraft downloads retry aggregate network failures and preserve their underlying detail', async () => {
   let attempts = 0, retries = 0;
